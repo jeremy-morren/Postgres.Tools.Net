@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    uses: ./.github/workflows/pull_request.yml
+
+  # Every push that passes creates a draft release, or replaces the draft of the same version (see version.props).
+  # Publishing the draft starts release.yml
+  draft:
+    name: Draft release
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+      - name: Create the draft
+        run: |
+          package=$(ls packages/*.nupkg)
+          tag=${package#packages/Postgres.Tools.Net.}
+          tag=${tag%.nupkg}
+
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [ "$draft" = false ]; then
+            echo "$tag is already published. Change \`version.props\` to draft the next version." >> "$GITHUB_STEP_SUMMARY"
+            exit
+          fi
+          if [ "$draft" = true ]; then
+            gh release delete "$tag" --yes
+          fi
+
+          options=()
+          if [[ "$tag" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$tag" packages/* --draft --title "$tag" --generate-notes --target "$GITHUB_SHA" "${options[@]}"
+          echo "Drafted [$tag]($(gh release view "$tag" --json url --jq .url)). Publish it to push the package to nuget.org and GitHub Packages." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,37 @@
+<Project>
+    <Import Project="version.props" />
+
+    <PropertyGroup>
+        <LangVersion Condition="'$(MSBuildProjectExtension)' == '.csproj'">14</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <!-- All output is in the artifacts directory -->
+        <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+        <UseArtifactsOutput>true</UseArtifactsOutput>
+    </PropertyGroup>
+
+    <!-- Reproducible builds. Paths are only normalized in CI, because debugging locally requires them -->
+    <PropertyGroup>
+        <Deterministic>true</Deterministic>
+        <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+        <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <SignAssembly>true</SignAssembly>
+        <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)key.snk</AssemblyOriginatorKeyFile>
+        <StrongNamePublicKey>0024000004800000940000000602000000240000525341310004000001000100816cf63a11ec1795b847558b3c3bbfdbacdcd17cec6bff17fbdd05670b7a058a8b3decedf832ee48177206003d313099a7dda9322bf97355641244410604af385425bb5e47796b107aeb6bad2e6a1370fe0ba7626b2141bb0d10cf699e3aa10ab341adaa2737d93f350ee3d52ca6b1002e5922f254ba303bb094a186ea90ebb8</StrongNamePublicKey>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <Authors>Jeremy Morren</Authors>
+        <PackageReadmeFile>Readme.md</PackageReadmeFile>
+        <!-- Source Link is part of the SDK -->
+        <PublishRepositoryUrl>true</PublishRepositoryUrl>
+        <EmbedUntrackedSources>true</EmbedUntrackedSources>
+        <IncludeSymbols>true</IncludeSymbols>
+        <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    </PropertyGroup>
+</Project>

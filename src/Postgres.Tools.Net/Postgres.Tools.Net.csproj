@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!-- .NET 6 and 7 can't use the netstandard2.0 build, because the same build of Npgsql has its own DbBatch types -->
+        <TargetFrameworks>netstandard2.0;net6.0;net8.0</TargetFrameworks>
+        <CheckEolTargetFramework>false</CheckEolTargetFramework>
+        <!-- The code is the same for all frameworks, except the polyfills, which the analyzers don't support -->
+        <EnableNETAnalyzers Condition="'$(TargetFramework)' != 'net8.0'">false</EnableNETAnalyzers>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+        <Description>Backup and restore PostgreSQL databases: runs pg_dump and pg_restore of the right version, and restores psql scripts with Npgsql</Description>
+        <PackageTags>postgres;postgresql;npgsql;backup;restore;pg_dump;pg_restore;psql</PackageTags>
+        <PackageLicenseExpression>MIT AND PostgreSQL</PackageLicenseExpression>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="Npgsql" />
+        <Using Include="Postgres.Tools.Net.Internal" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The attributes aren't in the compiled assembly, so it isn't a dependency of the package -->
+        <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+        <PackageReference Include="Npgsql" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TargetFramework)' != 'net8.0'">
+        <!-- Only source code, so it isn't a dependency of the package -->
+        <PackageReference Include="Polyfill" PrivateAssets="all" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+        <!-- .NET Core 3.1 and .NET 5 use the netstandard2.1 build of Npgsql, which doesn't have this dependency -->
+        <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+        <PackageReference Include="System.Text.Encoding.CodePages" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\..\Readme.md" Pack="true" PackagePath="" Visible="false" />
+        <!-- License of the code that is ported from PostgreSQL -->
+        <None Include="..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" Visible="false" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Postgres.Tools.Net.Tests" Key="$(StrongNamePublicKey)" />
+    </ItemGroup>
+
+</Project>

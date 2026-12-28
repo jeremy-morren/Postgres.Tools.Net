@@ -1,0 +1,102 @@
+name: Pull request
+
+on:
+  pull_request:
+  # From ci.yml
+  workflow_call:
+
+permissions:
+  contents: read
+
+# github.workflow is the name of the calling workflow, so it can't be used here
+concurrency:
+  group: pull-request-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # All tests, against PostgreSQL 14 to 18 in one container
+  ubuntu:
+    name: Ubuntu, ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Npgsql 8, args: --framework net8.0 }
+          - { name: Npgsql 9, args: --framework net9.0 }
+          - { name: Npgsql 10, args: --framework net10.0 }
+          - { name: Npgsql 11, args: '--framework net10.0 -p:NpgsqlVersion=11.0.0' }
+          - { name: net6.0, args: '--framework net8.0 -p:LibraryFramework=net6.0' }
+          - { name: netstandard2.0, args: '--framework net8.0 -p:LibraryFramework=netstandard2.0' }
+    steps:
+      - uses: actions/checkout@v7
+      # Without buildx, because the runner doesn't have enough disk space for two copies of the image
+      - run: docker build -t postgres-tools-net-tests .
+      - run: docker run --rm postgres-tools-net-tests ${{ matrix.args }}
+
+  # The servers and tools of the platform, for the versions that are available. The seed database requires extensions that aren't available here
+  native:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, versions: 14 15 16 17 18 }
+          # Homebrew no longer has PostgreSQL 14
+          - { name: macOS, os: macos-latest, versions: 15 16 17 18 }
+    defaults:
+      run:
+        shell: bash
+    env:
+      PG_VERSIONS: ${{ matrix.versions }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+      - name: Install PostgreSQL (Windows)
+        if: runner.os == 'Windows'
+        run: bash docker/install-windows.sh 14.25-1 15.20-1 16.16-1 17.12-1 18.7-1
+      - name: Install PostgreSQL (macOS)
+        if: runner.os == 'macOS'
+        run: brew install postgresql@15 postgresql@16 postgresql@17 postgresql@18
+        env:
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+      - name: Start servers
+        run: |
+          servers=
+          for version in $PG_VERSIONS; do
+            if [ "$RUNNER_OS" = Windows ]; then
+              bin="/c/Program Files/PostgreSQL/$version/bin"
+            else
+              bin="$(brew --prefix "postgresql@$version")/bin"
+            fi
+            "$bin/postgres" --version
+            bash docker/start-local-server.sh "$bin" "$RUNNER_TEMP/pg$version" "54$version"
+            servers="$servers,localhost:54$version"
+          done
+          echo "PG_TEST_SERVERS=${servers#,}" >> "$GITHUB_ENV"
+      - run: dotnet build
+      - run: dotnet test --no-build --filter "Category!=Seed"
+
+  pack:
+    needs: [ubuntu, native]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      # GitHub sets CI=true, which enables ContinuousIntegrationBuild (see Directory.Build.props)
+      - run: dotnet pack src/Postgres.Tools.Net
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts/package/release/*
+          if-no-files-found: error

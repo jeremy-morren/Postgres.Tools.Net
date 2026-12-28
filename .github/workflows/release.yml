@@ -1,0 +1,50 @@
+name: Release
+
+# Pushes the package to nuget.org and GitHub Packages when a release is published. ci.yml creates the draft, with the package that it tested.
+# There is no API key. Instead, nuget.org trusts this workflow: https://learn.microsoft.com/nuget/nuget-org/trusted-publishing
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Push the package
+    runs-on: ubuntu-latest
+    environment:
+      name: NuGet
+      url: https://www.nuget.org/packages/Postgres.Tools.Net
+    permissions:
+      contents: read
+      id-token: write # To log in to nuget.org
+      packages: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Download the package
+        run: gh release download "$TAG" --dir packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      # A version can't be replaced on nuget.org
+      - name: Check that the package matches the tag
+        run: test -f "packages/Postgres.Tools.Net.$TAG.nupkg"
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      # Also pushes the symbols (.snupkg)
+      - name: Push to nuget.org
+        run: dotnet nuget push "packages/Postgres.Tools.Net.$TAG.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+      # It doesn't support symbols
+      - name: Push to GitHub Packages
+        run: dotnet nuget push "packages/Postgres.Tools.Net.$TAG.nupkg" --api-key "$GITHUB_TOKEN" --source "https://nuget.pkg.github.com/$GITHUB_REPOSITORY_OWNER/index.json" --no-symbols --skip-duplicate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

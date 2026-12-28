@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Postgres.Tools.Net/Postgres.Tools.Net.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Postgres.Tools.Net.FSharp.Tests/Postgres.Tools.Net.FSharp.Tests.fsproj" />
+    <Project Path="tests/Postgres.Tools.Net.Tests/Postgres.Tools.Net.Tests.csproj" />
+  </Folder>
+</Solution>

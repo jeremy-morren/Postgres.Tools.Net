@@ -1,0 +1,35 @@
+<Project>
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+
+    <!-- The library is compiled with the oldest version that it supports. The tests use a different version on each framework,
+         or NpgsqlVersion if it is set -->
+    <PropertyGroup>
+        <NpgsqlPackageVersion>8.0.9</NpgsqlPackageVersion>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
+        <NpgsqlPackageVersion Condition="'$(TargetFramework)' == 'net9.0'">9.0.5</NpgsqlPackageVersion>
+        <NpgsqlPackageVersion Condition="'$(TargetFramework)' == 'net10.0'">10.0.4</NpgsqlPackageVersion>
+        <NpgsqlPackageVersion Condition="'$(NpgsqlVersion)' != ''">$(NpgsqlVersion)</NpgsqlPackageVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
+        <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="8.0.0" />
+        <PackageVersion Include="Npgsql" Version="$(NpgsqlPackageVersion)" />
+        <PackageVersion Include="Polyfill" Version="12.2.0" />
+        <PackageVersion Include="System.Text.Encoding.CodePages" Version="8.0.0" />
+    </ItemGroup>
+
+    <!-- Tests -->
+    <ItemGroup>
+        <!-- Version 8 and later require a paid license for commercial use -->
+        <PackageVersion Include="FluentAssertions" Version="[7.2.2]" />
+        <PackageVersion Include="FSharp.Core" Version="10.0.100" />
+        <PackageVersion Include="Microsoft.Bcl.HashCode" Version="1.1.1" />
+        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+        <PackageVersion Include="xunit" Version="2.9.3" />
+        <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    </ItemGroup>
+</Project>

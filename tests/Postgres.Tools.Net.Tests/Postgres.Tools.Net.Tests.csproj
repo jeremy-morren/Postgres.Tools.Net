@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <None Include="TestFiles\**\*" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\Seed\*.sql" LinkBase="Seed" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>
