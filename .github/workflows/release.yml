@@ -30,7 +30,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
       # A version can't be replaced on nuget.org
       - name: Check that the package matches the tag
-        run: test -f "packages/Postgres.Tools.Net.$TAG.nupkg"
+        run: test -f "packages/Postgres.Tools.Net.${TAG#v}.nupkg"
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
@@ -40,11 +40,11 @@ jobs:
           user: ${{ secrets.NUGET_USER }}
       # Also pushes the symbols (.snupkg)
       - name: Push to nuget.org
-        run: dotnet nuget push "packages/Postgres.Tools.Net.$TAG.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "packages/Postgres.Tools.Net.${TAG#v}.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
       # It doesn't support symbols
       - name: Push to GitHub Packages
-        run: dotnet nuget push "packages/Postgres.Tools.Net.$TAG.nupkg" --api-key "$GITHUB_TOKEN" --source "https://nuget.pkg.github.com/$GITHUB_REPOSITORY_OWNER/index.json" --no-symbols --skip-duplicate
+        run: dotnet nuget push "packages/Postgres.Tools.Net.${TAG#v}.nupkg" --api-key "$GITHUB_TOKEN" --source "https://nuget.pkg.github.com/$GITHUB_REPOSITORY_OWNER/index.json" --no-symbols --skip-duplicate
         env:
           GITHUB_TOKEN: ${{ github.token }}

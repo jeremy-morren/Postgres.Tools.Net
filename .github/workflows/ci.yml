@@ -37,7 +37,7 @@ jobs:
       - name: Create the draft
         run: |
           package=$(ls packages/*.nupkg)
-          tag=${package#packages/Postgres.Tools.Net.}
+          tag=v${package#packages/Postgres.Tools.Net.}
           tag=${tag%.nupkg}
 
           draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)
