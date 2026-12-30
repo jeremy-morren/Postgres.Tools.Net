@@ -44,7 +44,7 @@ let ``Backup and restore with pg_dump and pg_restore`` () =
     withDatabases (fun source target -> task {
         let! _ = execute source "CREATE TABLE a (id integer); INSERT INTO a SELECT generate_series(1, 10)"
         use stream = new MemoryStream()
-        do! PgBackup.BackupAsync(source, PgBackupOptions(Format = PgBackupFormat.Custom, Compression = "9"), stream)
+        do! PgBackup.BackupAsync(source, PgBackupOptions(Format = PgBackupFormat.Custom, Compression = PgBackupCompressionOptions.Format(PgBackupCompression.Gzip, 9)), stream)
 
         stream.Position <- 0L
         let! info = PgBackupFile.GetInfoAsync stream

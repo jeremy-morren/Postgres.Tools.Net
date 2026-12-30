@@ -83,7 +83,7 @@ public class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<OptionsT
         {
             nameof(PgBackupOptions.Format) => PgBackupFormat.Plain,
             nameof(PgBackupOptions.Encoding) => "LATIN1",
-            nameof(PgBackupOptions.Compression) => "gzip:1",
+            nameof(PgBackupOptions.Compression) => PgBackupCompressionOptions.Format(PgBackupCompression.Gzip, 1),
             nameof(PgBackupOptions.Snapshot) => fixture.Snapshot,
             nameof(PgBackupOptions.SyncMethod) => PgSyncMethod.Fsync,
             nameof(PgBackupOptions.ExtraFloatDigits) => -15,

@@ -72,6 +72,7 @@ public class OptionsArgsTests
             _ when type == typeof(string) => ("a b", ["=a b"]),
             _ when type == typeof(int) => (-2, ["=-2"]),
             _ when type == typeof(TimeSpan) => (TimeSpan.FromSeconds(1.5), ["=1500"]),
+            _ when type == typeof(PgBackupCompressionOptions) => (PgBackupCompressionOptions.Raw("a b"), ["=a b"]),
             _ when type == typeof(PgBackupFormat) => (PgBackupFormat.Directory, ["=directory"]),
 #pragma warning disable CA1416 // The tool isn't started
             _ when type == typeof(PgSyncMethod) => (PgSyncMethod.SyncFs, ["=syncfs"]),

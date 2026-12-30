@@ -28,7 +28,7 @@ public sealed class PgBackupInfo
     public bool IsText => Format == PgBackupFormat.Plain;
 
     /// <summary>
-    /// Compression of the file. <c>pg_dump</c> only compresses scripts as a whole
+    /// Compression of the whole file, which <c>pg_dump</c> only uses for scripts. The custom and directory formats instead compress the data of each table
     /// </summary>
     public PgBackupCompression Compression { get; }
 

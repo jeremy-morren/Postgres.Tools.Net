@@ -26,6 +26,7 @@ internal static class CommandHelpers
         //Pg tools take enums in lowercase
         Enum e => e.ToString().ToLowerInvariant(),
         int i => i.ToString(CultureInfo.InvariantCulture),
+        PgBackupCompressionOptions c => c.ToString(),
         TimeSpan t => ((long)t.TotalMilliseconds).ToString(CultureInfo.InvariantCulture),
         null => throw new ArgumentException("A list in the options contains null"),
         _ => throw new NotImplementedException($"Unknown property type {value.GetType()}")

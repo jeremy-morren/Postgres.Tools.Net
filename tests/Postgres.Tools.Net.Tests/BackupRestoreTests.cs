@@ -18,21 +18,22 @@ public class BackupRestoreTests
     /// The backup should be the same for a file and a stream
     /// </summary>
     [Theory]
-    [InlineData(PgBackupFormat.Plain, null)]
-    [InlineData(PgBackupFormat.Plain, "4")]
-    [InlineData(PgBackupFormat.Custom, "zstd:3")]
-    [InlineData(PgBackupFormat.Tar, null)]
-    public async Task FileAndStream(PgBackupFormat format, string? compression)
+    [InlineData(PgBackupFormat.Plain, PgBackupCompression.None)]
+    [InlineData(PgBackupFormat.Plain, PgBackupCompression.Gzip)]
+    [InlineData(PgBackupFormat.Custom, PgBackupCompression.Zstd)]
+    [InlineData(PgBackupFormat.Tar, PgBackupCompression.None)]
+    public async Task FileAndStream(PgBackupFormat format, PgBackupCompression compression)
     {
+        var compressionOptions = PgBackupCompressionOptions.Format(compression);
         await using var database = await Server.CreateDatabaseAsync();
         // The line endings in the function must be kept
         await database.ExecuteAsync(Schema + "CREATE FUNCTION f() RETURNS text LANGUAGE sql AS $$\nSELECT 'a\n\r\nb'\n$$;");
 
         using var tempFile = new TempFile();
         var file = tempFile.Path;
-        await PgBackup.BackupAsync(database.ConnString, new PgBackupOptions { Format = format, Compression = compression, FileName = file });
+        await PgBackup.BackupAsync(database.ConnString, new PgBackupOptions { Format = format, Compression = compressionOptions, FileName = file });
         using var stream = new MemoryStream();
-        await PgBackup.BackupAsync(database.ConnString, new PgBackupOptions { Format = format, Compression = compression }, stream);
+        await PgBackup.BackupAsync(database.ConnString, new PgBackupOptions { Format = format, Compression = compressionOptions }, stream);
 
         if (format == PgBackupFormat.Plain)
         {
@@ -47,19 +48,47 @@ public class BackupRestoreTests
         {
             info.Format.Should().Be(format);
             info.IsText.Should().Be(format == PgBackupFormat.Plain);
-            info.Compression.Should().Be(compression == "4" ? PgBackupCompression.Gzip : PgBackupCompression.None);
+            info.Compression.Should().Be(format == PgBackupFormat.Plain ? compression : PgBackupCompression.None);
+        }
+    }
+
+    /// <summary>
+    /// <c>pg_dump</c> must support all kinds of values
+    /// </summary>
+    [Fact]
+    public async Task CompressionOptions()
+    {
+        await using var database = await Server.CreateDatabaseAsync();
+        await database.ExecuteAsync(Schema);
+        var longMode = new Dictionary<string, string> { ["long"] = "" };
+        foreach (var (options, expected) in new[]
+                 {
+                     (PgBackupCompressionOptions.Format(PgBackupCompression.None), PgBackupCompression.None),
+                     (PgBackupCompressionOptions.Format(PgBackupCompression.Gzip), PgBackupCompression.Gzip),
+                     (PgBackupCompressionOptions.Format(PgBackupCompression.Gzip, 9), PgBackupCompression.Gzip),
+                     (PgBackupCompressionOptions.Format(PgBackupCompression.Lz4), PgBackupCompression.Lz4),
+                     (PgBackupCompressionOptions.Format(PgBackupCompression.Lz4, 12), PgBackupCompression.Lz4),
+                     (PgBackupCompressionOptions.Format(PgBackupCompression.Zstd, -5), PgBackupCompression.Zstd),
+                     (PgBackupCompressionOptions.Format(PgBackupCompression.Zstd, options: longMode), PgBackupCompression.Zstd),
+                     (PgBackupCompressionOptions.Format(PgBackupCompression.Zstd, 3, longMode), PgBackupCompression.Zstd),
+                     (PgBackupCompressionOptions.Raw("zstd:level=3,long=on"), PgBackupCompression.Zstd)
+                 })
+        {
+            using var stream = new MemoryStream();
+            await PgBackup.BackupAsync(database.ConnString, new PgBackupOptions { Compression = options }, stream);
+            PgBackupFile.GetInfo(stream.ToArray()).Compression.Should().Be(expected, "of {0}", options);
         }
     }
 
     [Theory]
-    [InlineData("gzip:5", PgBackupCompression.Gzip)]
-    [InlineData("zstd:3", PgBackupCompression.Zstd)]
-    public async Task CompressedScript(string option, PgBackupCompression compression)
+    [InlineData(PgBackupCompression.Gzip, 5)]
+    [InlineData(PgBackupCompression.Zstd, 3)]
+    public async Task CompressedScript(PgBackupCompression compression, int level)
     {
         await using var source = await Server.CreateDatabaseAsync();
         await source.ExecuteAsync("CREATE TABLE compressed AS SELECT i FROM generate_series(1, 100000) i");
         using var stream = new MemoryStream();
-        await PgBackup.BackupAsync(source.ConnString, new PgBackupOptions { Compression = option }, stream);
+        await PgBackup.BackupAsync(source.ConnString, new PgBackupOptions { Compression = PgBackupCompressionOptions.Format(compression, level) }, stream);
         stream.Position = 0;
         (await PgBackupFile.GetInfoAsync(stream)).Compression.Should().Be(compression);
 
