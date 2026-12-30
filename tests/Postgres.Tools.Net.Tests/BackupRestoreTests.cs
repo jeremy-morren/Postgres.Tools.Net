@@ -15,7 +15,7 @@ public class BackupRestoreTests
     private const string Schema = "CREATE TABLE a (id integer); INSERT INTO a VALUES (1); CREATE SCHEMA s; CREATE TABLE s.b (id integer);";
 
     /// <summary>
-    /// The backup should be the same for a file and a stream
+    /// The backup should be the same for a file and a stream, except for the line endings of a script on Windows, which are documented
     /// </summary>
     [Theory]
     [InlineData(PgBackupFormat.Plain, PgBackupCompression.None)]
@@ -37,9 +37,11 @@ public class BackupRestoreTests
 
         if (format == PgBackupFormat.Plain)
         {
-            var script = DumpHelpers.ReadScript(stream.ToArray());
-            script.Should().Be(DumpHelpers.ReadScript(await File.ReadAllBytesAsync(file)));
+            var script = DumpHelpers.ReadScript(await File.ReadAllBytesAsync(file));
             script.Should().Contain("\nSELECT 'a\n\r\nb'\n").And.NotContain(";\r\n");
+            if (OperatingSystem.IsWindows() && compression == PgBackupCompression.None)
+                script = script.Replace("\n", "\r\n");
+            DumpHelpers.ReadScript(stream.ToArray()).Should().Be(script);
         }
         else
             stream.Length.Should().Be(new FileInfo(file).Length);

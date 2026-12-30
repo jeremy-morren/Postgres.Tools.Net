@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
+using Postgres.Tools.Net.Internal;
 
 namespace Postgres.Tools.Net.Tests;
 
@@ -14,9 +15,11 @@ public static class DumpHelpers
         options ??= new PgBackupOptions();
         options.Format = PgBackupFormat.Plain;
         options.ToolSelection = PgToolSelection.PreferMatchingVersion;
-        using var stream = new MemoryStream();
-        await PgBackup.BackupAsync(server.MasterConnString, options, database, stream);
-        return ReadScript(stream.ToArray());
+        // A stream would have CRLF on Windows
+        using var file = new TempFile();
+        options.FileName = file.Path;
+        await PgBackup.BackupAsync(server.MasterConnString, options, database);
+        return ReadScript(File.ReadAllBytes(file.Path));
     }
 
     /// <summary>

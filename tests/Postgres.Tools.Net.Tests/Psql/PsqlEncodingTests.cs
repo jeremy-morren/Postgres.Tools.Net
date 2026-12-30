@@ -39,15 +39,14 @@ public class PsqlEncodingTests(DatabaseFixture fixture) : IClassFixture<Database
              """);
         foreach (var columnInserts in new[] { true, false })
         {
-            using var stream = new MemoryStream();
+            using var file = new TempFile();
             await PgBackup.BackupAsync(
                 source.ConnString,
-                new PgBackupOptions { Format = PgBackupFormat.Plain, Encoding = encoding, ColumnInserts = columnInserts },
-                stream);
+                new PgBackupOptions { Format = PgBackupFormat.Plain, Encoding = encoding, ColumnInserts = columnInserts, FileName = file.Path });
             if (encoding != PgEncoding.Utf8)
-                FluentActions.Invoking(() => new UTF8Encoding(false, true).GetString(stream.ToArray())).Should().Throw<DecoderFallbackException>();
+                FluentActions.Invoking(() => new UTF8Encoding(false, true).GetString(File.ReadAllBytes(file.Path))).Should().Throw<DecoderFallbackException>();
 
-            stream.Position = 0;
+            using var stream = File.OpenRead(file.Path);
             await using var target = await TestServer.Latest.CreateDatabaseAsync();
             await PsqlRestore.RestoreAsync(target.ConnString, stream);
             (await DumpHelpers.DumpAsync(TestServer.Latest, target.Name))

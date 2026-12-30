@@ -82,7 +82,7 @@ public static class PgBackup
         if (options.FileName == null)
             throw new ArgumentException("FileName must be set", nameof(options));
 
-        await RunAsync(connection, options, null, database, null, cancellationToken).ConfigureAwait(false);
+        await RunAsync(connection, options, database, null, cancellationToken).ConfigureAwait(false);
     }
 
     #endregion
@@ -94,7 +94,8 @@ public static class PgBackup
     /// </summary>
     /// <remarks>
     /// On Windows, <c>pg_dump</c> writes scripts to <c>stdout</c> with CRLF, which changes the content of functions and other strings.
-    /// So <see cref="PgBackupFormat.Plain"/> backups are written to a temporary file there first, and then copied to the stream
+    /// So for <see cref="PgBackupFormat.Plain"/> backups without compression, backup to a file there instead,
+    /// with <see cref="PgBackupOptions.FileName"/> and an overload that doesn't have a stream
     /// </remarks>
     /// <param name="connectionString">Connection string</param>
     /// <param name="options">Options</param>
@@ -120,7 +121,8 @@ public static class PgBackup
     /// </summary>
     /// <remarks>
     /// On Windows, <c>pg_dump</c> writes scripts to <c>stdout</c> with CRLF, which changes the content of functions and other strings.
-    /// So <see cref="PgBackupFormat.Plain"/> backups are written to a temporary file there first, and then copied to the stream
+    /// So for <see cref="PgBackupFormat.Plain"/> backups without compression, backup to a file there instead,
+    /// with <see cref="PgBackupOptions.FileName"/> and an overload that doesn't have a stream
     /// </remarks>
     /// <param name="connectionString">Connection string, which includes the database to backup</param>
     /// <param name="options">Options</param>
@@ -144,7 +146,8 @@ public static class PgBackup
     /// </summary>
     /// <remarks>
     /// On Windows, <c>pg_dump</c> writes scripts to <c>stdout</c> with CRLF, which changes the content of functions and other strings.
-    /// So <see cref="PgBackupFormat.Plain"/> backups are written to a temporary file there first, and then copied to the stream
+    /// So for <see cref="PgBackupFormat.Plain"/> backups without compression, backup to a file there instead,
+    /// with <see cref="PgBackupOptions.FileName"/> and an overload that doesn't have a stream
     /// </remarks>
     /// <param name="connection">Connection to the database to backup. The tool uses its own connection</param>
     /// <param name="options">Options</param>
@@ -162,7 +165,8 @@ public static class PgBackup
     /// </summary>
     /// <remarks>
     /// On Windows, <c>pg_dump</c> writes scripts to <c>stdout</c> with CRLF, which changes the content of functions and other strings.
-    /// So <see cref="PgBackupFormat.Plain"/> backups are written to a temporary file there first, and then copied to the stream
+    /// So for <see cref="PgBackupFormat.Plain"/> backups without compression, backup to a file there instead,
+    /// with <see cref="PgBackupOptions.FileName"/> and an overload that doesn't have a stream
     /// </remarks>
     /// <param name="connection">Connection to the server. The tool uses its own connection</param>
     /// <param name="options">Options</param>
@@ -184,17 +188,7 @@ public static class PgBackup
         if (options.FileName != null)
             throw new ArgumentException("FileName must be null", nameof(options));
 
-        // Avoids CRLF (see remarks). --file=- has the same problem
-        if (OperatingSystem.IsWindows() && (options.Format is null or PgBackupFormat.Plain))
-        {
-            using var file = new TempFile();
-            await RunAsync(connection, options, file.Path, database, null, cancellationToken).ConfigureAwait(false);
-            using var stream = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.Asynchronous);
-            await stream.CopyToAsync(destination, cancellationToken).ConfigureAwait(false);
-            return;
-        }
-
-        await RunAsync(connection, options, null, database, destination, cancellationToken).ConfigureAwait(false);
+        await RunAsync(connection, options, database, destination, cancellationToken).ConfigureAwait(false);
     }
 
     #endregion
@@ -202,7 +196,6 @@ public static class PgBackup
     private static async Task RunAsync(
         NpgsqlConnection connection,
         PgBackupOptions options,
-        string? file,
         string database,
         Stream? destination,
         CancellationToken ct)
@@ -211,10 +204,8 @@ public static class PgBackup
         var pgDump = PgToolFinder.FindPgTool(ToolName, server.ServerVersion, options.InstallLocation, options.ToolSelection);
 
         using var toolConnection = new ToolConnection(server, database);
-        var args = options.GetArgs();
-        if (file != null)
-            args = args.Append($"--file={file}");
-        args = args.Append($"--dbname={toolConnection.DatabaseArg}")
+        var args = options.GetArgs()
+            .Append($"--dbname={toolConnection.DatabaseArg}")
             .Append("--no-password"); // Never prompt for it
 
         await LongCmdRunner.RunAsync(pgDump, args, toolConnection.Environment, null, destination, ct).ConfigureAwait(false);
