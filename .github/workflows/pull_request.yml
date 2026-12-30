@@ -127,17 +127,21 @@ jobs:
           PG_TEST_SERVERS: localhost:5415,localhost:5416,localhost:5417,localhost:5418
       - *upload
 
-  # Comments on the pull request with the results and code coverage of all jobs, also if tests failed.
-  # Not for forks, because their workflows can't write to this repository
+  # Adds the results and code coverage of all jobs to the job summary, also if tests failed, and comments with them on the pull request.
+  # Pull requests from forks only have the summary, because their workflows can't write to this repository
   report:
     name: Report
     needs: [ubuntu, windows, macos]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       checks: write # For the details of failed tests
       pull-requests: write
+    env:
+      # Not for a push, because the action would comment on the pull request that was merged
+      COMMENT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
     steps:
       # The coverage report includes the source code
       - uses: actions/checkout@v7
@@ -148,10 +152,13 @@ jobs:
         with:
           pattern: test-results-*
           path: test-results
-      - name: Comment with the test results
+      - name: Report the test results
         uses: EnricoMi/publish-unit-test-result-action@v2
         with:
           files: test-results/**/*.trx
+          job_summary: true
+          comment_mode: ${{ env.COMMENT == 'true' && 'always' || 'off' }}
+          check_run: ${{ env.FORK != 'true' }}
       - name: Create the coverage report
         run: tests/coverage-report.sh test-results coverage
       - name: Upload the coverage report
@@ -160,21 +167,24 @@ jobs:
         with:
           name: coverage
           path: coverage
+      - name: Report the coverage
+        env:
+          REPORT_URL: ${{ steps.coverage.outputs.artifact-url }}
+        run: |
+          { echo '<!-- coverage -->'; cat coverage/SummaryGithub.md; echo; echo "[Full report]($REPORT_URL)"; } > coverage.md
+          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
       - name: Comment with the coverage
+        if: ${{ env.COMMENT == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
-          REPORT_URL: ${{ steps.coverage.outputs.artifact-url }}
         run: |
-          marker='<!-- coverage -->'
-          { echo "$marker"; cat coverage/SummaryGithub.md; echo; echo "[Full report]($REPORT_URL)"; } > comment.md
-          cat comment.md >> "$GITHUB_STEP_SUMMARY"
           # Each push replaces the comment, as for the test results
-          id=$(gh api "$COMMENTS" --paginate --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          id=$(gh api "$COMMENTS" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- coverage -->"))) | .id' | head -n 1)
           if [ -n "$id" ]; then
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --field body=@comment.md --silent
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --field body=@coverage.md --silent
           else
-            gh api "$COMMENTS" --field body=@comment.md --silent
+            gh api "$COMMENTS" --field body=@coverage.md --silent
           fi
 
   pack:

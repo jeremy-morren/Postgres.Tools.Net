@@ -16,7 +16,7 @@ jobs:
   test:
     name: Test
     uses: ./.github/workflows/pull_request.yml
-    # Required by the report job, although that only runs for pull requests
+    # Required by the report job. It only comments on pull requests
     permissions:
       contents: read
       checks: write
