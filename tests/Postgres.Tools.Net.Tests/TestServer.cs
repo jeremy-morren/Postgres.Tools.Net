@@ -30,6 +30,13 @@ public sealed class TestServer
         var parts = address.Split(':');
         MasterConnString =
             $"Host={parts[0]};Port={parts[1]};Username=postgres;Password=postgres;Command Timeout=0;Timeout=60;Maximum Pool Size=20;Include Error Detail=true";
+#if NETCOREAPP2_2
+
+        // Processes started while a connection is open can break it, see SocketHelpers
+        if (OperatingSystem.IsWindows())
+            MasterConnString += ";Pooling=false";
+
+#endif
         _seed = new Lazy<Task<string>>(CreateSeedAsync);
     }
 

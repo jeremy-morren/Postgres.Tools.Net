@@ -25,6 +25,12 @@
         <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-x5qj-9vmx-7g6g" />
     </ItemGroup>
 
+    <!-- On Windows, .NET Core 2.2 lets child processes inherit open sockets, which can break the connections of tests running at the same time.
+         See also TestServer and SocketHelpers -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'netcoreapp2.2' and $([MSBuild]::IsOSPlatform('Windows'))">
+        <AssemblyAttribute Include="Xunit.CollectionBehaviorAttribute" DisableTestParallelization="true" DisableTestParallelization_IsLiteral="true" />
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Postgres.Tools.Net/Postgres.Tools.Net.csproj" />
     </ItemGroup>

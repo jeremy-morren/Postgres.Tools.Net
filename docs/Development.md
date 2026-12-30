@@ -13,7 +13,7 @@ docker run -d --name postgres-tools-net-servers -p 127.0.0.1:5414-5418:5414-5418
 dotnet test
 ```
 
-- The tests run on every framework from .NET Core 2.2 to .NET 11, and on Windows, also .NET Framework 4.8. `--framework net10.0` selects one. .NET Framework and .NET Core 2.2 use the `netstandard2.0` build of the library, and .NET Core 3.1 and .NET 5 the `netstandard2.1` build.
+- The tests run on every framework from .NET Core 2.2 to .NET 11, and on Windows, also .NET Framework 4.8. `--framework net10.0` selects one. .NET Framework and .NET Core 2.2 use the `netstandard2.0` build of the library, and .NET Core 3.1 and .NET 5 the `netstandard2.1` build. On Windows, the tests of .NET Core 2.2 run one at a time, because processes inherit open sockets there, which can break the connections of other tests.
 - `-p:NpgsqlVersion=11.0.0` tests another version of Npgsql.
 - `PG_TEST_SERVERS` is a list of the servers, e.g. `localhost:5418`. With one server, or without the extensions, use `--filter "Category!=Seed&Category!=CrossVersion"`.
 - `PG_REGRESS_DIR` is a directory of scripts to compare with the real `psql`, e.g. `src/test/regress/sql` of PostgreSQL.

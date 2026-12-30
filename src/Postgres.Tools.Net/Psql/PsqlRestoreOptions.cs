@@ -57,7 +57,7 @@ public class PsqlRestoreOptions
     /// Timeout for each SQL statement. Defaults to <see cref="TimeSpan.Zero"/>, which is no timeout
     /// </summary>
     /// <remarks>
-    /// Has no effect on .NET Framework, because Npgsql ignores the timeout of async commands there. Use a cancellation token instead
+    /// Has no effect on .NET Framework and .NET Core 2, because async commands of Npgsql don't time out there. Use a cancellation token instead
     /// </remarks>
     public TimeSpan CommandTimeout { get; set; } = TimeSpan.Zero;
 }

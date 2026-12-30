@@ -421,8 +421,8 @@ public class PsqlRestoreTests(DatabaseFixture fixture) : IClassFixture<DatabaseF
         ((PostgresException)e.InnerException!).SqlState.Should().Be(PostgresErrorCodes.DivisionByZero);
     }
 
-#if !NETFRAMEWORK
-    // Npgsql ignores the timeout of async commands there
+#if NETCOREAPP3_0_OR_GREATER
+    // On earlier frameworks, reading from a socket can't be cancelled, so async commands of Npgsql don't time out
     [Theory]
     [InlineData("SELECT pg_sleep(20);")]
     [InlineData("COPY (SELECT pg_sleep(20)) TO STDOUT;")]

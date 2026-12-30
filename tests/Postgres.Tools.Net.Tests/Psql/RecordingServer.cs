@@ -20,6 +20,7 @@ public sealed class RecordingServer : IAsyncDisposable
 
     public RecordingServer()
     {
+        _listener.Server.DisableInheritance();
         _listener.Start();
         _task = AcceptAsync();
     }
@@ -50,6 +51,7 @@ public sealed class RecordingServer : IAsyncDisposable
     private async Task HandleClientAsync(TcpClient client)
     {
         using var _ = client;
+        client.Client.DisableInheritance();
         client.NoDelay = true;
         using var stream = client.GetStream();
         try
