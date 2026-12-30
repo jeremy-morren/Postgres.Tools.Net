@@ -1,3 +1,6 @@
+#if NET8_0_OR_GREATER
+using System.Runtime.CompilerServices;
+#endif
 using Postgres.Tools.Net.Commands;
 using Postgres.Tools.Net.Internal;
 using Postgres.Tools.Net.Psql;
@@ -131,16 +134,44 @@ public class PasswordTests
     [Fact]
     public void ChangedInternals()
     {
+#if NET8_0_OR_GREATER
+        var changed = new Changed();
+        Validate(() => NpgsqlPasswordResolver.Access(() => Missing(changed)), "Missing");
+        Validate(() => NpgsqlPasswordResolver.Access(() => GetInferredUserName(changed)), "get_InferredUserName");
+        Validate(() => NpgsqlPasswordResolver.Access(() => GetPasswordAsync(changed, "")), "GetPassword");
+        Validate(() => NpgsqlPasswordResolver.Access(() => GetPassword(changed, false)), "GetPassword");
+        NpgsqlPasswordResolver.Access(() => GetPassword(changed, "a")).Should().Be("a");
+        // Not from accessing the member
+        FluentActions.Invoking(() => NpgsqlPasswordResolver.Access<string>(() => throw new InvalidTimeZoneException())).Should().Throw<InvalidTimeZoneException>();
+#else
         Validate(() => NpgsqlPasswordResolver.GetProperty(typeof(Changed), "Missing", typeof(string)), "Missing");
         Validate(() => NpgsqlPasswordResolver.GetProperty(typeof(Changed), "InferredUserName", typeof(string)), "InferredUserName");
         Validate(() => NpgsqlPasswordResolver.GetMethod(typeof(Changed), "GetPassword", typeof(ValueTask<string?>), [typeof(string)]), "GetPassword");
         Validate(() => NpgsqlPasswordResolver.GetMethod(typeof(Changed), "GetPassword", typeof(ValueTask<string?>), [typeof(bool)]), "GetPassword");
         NpgsqlPasswordResolver.GetMethod(typeof(Changed), "GetPassword", typeof(string), [typeof(string)]).Should().NotBeNull();
+#endif
         return;
 
         static void Validate(Func<object> action, string member) =>
-            action.Should().Throw<NotSupportedException>().WithMessage($"*different internal representation*Changed.{member} was not found*");
+            action.Should().Throw<NotSupportedException>().WithMessage($"*different internal representation*{member}*");
     }
+
+#if NET8_0_OR_GREATER
+    [UnsafeAccessor(UnsafeAccessorKind.Method)]
+    private static extern string Missing(Changed changed);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_InferredUserName")]
+    private static extern string GetInferredUserName(Changed changed);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "GetPassword")]
+    private static extern ValueTask<string?> GetPasswordAsync(Changed changed, string userName);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method)]
+    private static extern string GetPassword(Changed changed, bool userName);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method)]
+    private static extern string GetPassword(Changed changed, string userName);
+#endif
 
     // ReSharper disable UnusedMember.Local
     private sealed class Changed

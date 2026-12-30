@@ -1,6 +1,13 @@
+#pragma warning disable NPG9001 // The connector is experimental. It can change, which is checked
+
+#if NET8_0_OR_GREATER
+using System.Runtime.CompilerServices;
+using Npgsql.Internal;
+#else
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
+#endif
 
 namespace Postgres.Tools.Net.Internal;
 
@@ -23,6 +30,53 @@ namespace Postgres.Tools.Net.Internal;
 /// </remarks>
 internal static class NpgsqlPasswordResolver
 {
+#if NET8_0_OR_GREATER
+    /// <summary>
+    /// Gets the credentials of an open connection
+    /// </summary>
+    /// <returns>The user, and the password or <c>null</c> if there isn't one (e.g. for <c>trust</c> or certificate authentication)</returns>
+    public static async Task<(string UserName, string? Password)> GetCredentialsAsync(NpgsqlConnection connection, CancellationToken ct)
+    {
+        var (userName, password) = Access(() => StartGetCredentials(connection, ct));
+        return (userName, await password.ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Calls the internal members. Exceptions of the password provider are in the task, and not thrown by this
+    /// </summary>
+    private static (string UserName, ValueTask<string?> Password) StartGetCredentials(NpgsqlConnection connection, CancellationToken ct)
+    {
+        var connector = GetConnector(connection);
+        var userName = GetInferredUserName(connector);
+        return (userName, GetPassword(connector, userName, true, ct));
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_Connector")]
+    private static extern NpgsqlConnector GetConnector(NpgsqlConnection connection);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_InferredUserName")]
+    private static extern string GetInferredUserName(NpgsqlConnector connector);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "GetPassword")]
+    private static extern ValueTask<string?> GetPassword(NpgsqlConnector connector, string userName, bool async, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Accesses internal members. The runtime only checks that they exist, with the same signature, when they are called
+    /// </summary>
+    internal static T Access<T>(Func<T> access)
+    {
+        try
+        {
+            return access();
+        }
+        catch (Exception e) when (e is MissingMemberException or TypeLoadException)
+        {
+            throw Changed(e.Message, e);
+        }
+    }
+#else
+    // UnsafeAccessor requires .NET 8
+
     private delegate ValueTask<string?> GetPasswordDelegate(NpgsqlConnection connection, CancellationToken cancellationToken);
 
     private sealed record Accessors(Func<NpgsqlConnection, string> GetUserName, GetPasswordDelegate GetPassword);
@@ -87,8 +141,12 @@ internal static class NpgsqlPasswordResolver
             ? method
             : throw Changed(type, name);
 
-    private static NotSupportedException Changed(Type type, string member) => new(
-        $"The password of the connection can't be read, because this version of Npgsql ({type.Assembly.GetName().Version}) " +
-        $"has a different internal representation: {type.FullName}.{member} was not found, or has a different signature. " +
-        "Use a version of Npgsql that is supported (8 to 11), or a newer version of Postgres.Tools.Net");
+    private static NotSupportedException Changed(Type type, string member) =>
+        Changed($"{type.FullName}.{member} was not found, or has a different signature");
+#endif
+
+    private static NotSupportedException Changed(string message, Exception? innerException = null) => new(
+        $"The password of the connection can't be read, because this version of Npgsql ({typeof(NpgsqlConnection).Assembly.GetName().Version}) " +
+        $"has a different internal representation: {message.TrimEnd('.')}. " +
+        "Use a version of Npgsql that is supported (8 to 11), or a newer version of Postgres.Tools.Net", innerException);
 }
