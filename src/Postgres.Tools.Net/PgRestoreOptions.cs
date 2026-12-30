@@ -304,11 +304,11 @@ public class PgRestoreOptions
     /// Key for the <c>\restrict</c> command in plain-text output. By default, it is random (<c>--restrict-key</c> option)
     /// </summary>
     /// <remarks>
-    /// Only useful if the output must be the same each time. It must only have letters and digits.
+    /// Only useful if the output must be the same each time.
     /// Not recommended for other purposes, because a malicious server that knows the key could add commands that <c>psql</c> then executes.
     /// Requires <see cref="FileName"/>
     /// </remarks>
-    public string? RestrictKey { get; set; }
+    public PgRestrictKey? RestrictKey { get; set; }
 
     /// <summary>
     /// Role to use for the restore (<c>SET ROLE</c>) (<c>--role</c> option)

@@ -82,8 +82,8 @@ public class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<OptionsT
         object? value = name switch
         {
             nameof(PgBackupOptions.Format) => PgBackupFormat.Plain,
-            nameof(PgBackupOptions.Encoding) => "LATIN1",
-            nameof(PgBackupOptions.Compression) => "gzip:1",
+            nameof(PgBackupOptions.Encoding) => PgEncoding.Latin1,
+            nameof(PgBackupOptions.Compression) => PgBackupCompressionOptions.Format(PgBackupCompression.Gzip, 1),
             nameof(PgBackupOptions.Snapshot) => fixture.Snapshot,
             nameof(PgBackupOptions.SyncMethod) => PgSyncMethod.Fsync,
             nameof(PgBackupOptions.ExtraFloatDigits) => -15,
@@ -150,7 +150,7 @@ public class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<OptionsT
         {
             "Role" or "Superuser" => "postgres",
             "Filter" => fixture.FilterPath,
-            "RestrictKey" => "key",
+            "RestrictKey" => new PgRestrictKey("key"),
             "IncludeForeignData" => new[] { "server" },
             "Extensions" or "ExcludeExtensions" => new[] { "plpgsql" },
             "Schemas" => new[] { "public" },

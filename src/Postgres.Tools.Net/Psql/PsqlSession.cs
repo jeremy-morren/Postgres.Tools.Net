@@ -12,7 +12,7 @@ public sealed class PsqlSession
     {
         Connection = connection;
         Options = options;
-        SetEncoding(options.Encoding);
+        SetEncoding(options.Encoding.ToPgName());
         if (options.SingleTransaction)
             TransactionEncoding = EncodingName;
         Variables[PsqlVariables.OnErrorStopName] = options.OnErrorStop ? "on" : "off";

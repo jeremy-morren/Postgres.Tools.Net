@@ -34,32 +34,20 @@ public class PgBackupOptions
     public PgBackupFormat? Format { get; set; }
     
     /// <summary>
-    /// Compression method and/or compression level for compressed formats (<c>--compress</c> option). Format: <c>level</c> or <c>method[:detail]</c>
+    /// Compression method and level (<c>--compress</c> option), e.g. <c>PgBackupCompressionOptions.Format(PgBackupCompression.Zstd, 3)</c>
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Specify the compression method and/or the compression level to use. The compression method can be set to <c>gzip</c>, <c>lz4</c>, <c>zstd</c>, or <c>none</c> for no compression.
-    /// A compression detail string can optionally be specified. If the detail string is an integer, it specifies the compression level.
-    /// Otherwise, it should be a comma-separated list of items, each of the form <c>keyword</c> or <c>keyword=value</c>.
-    /// Currently, the supported keywords are <c>level</c> and <c>long</c>.
-    /// </para>
-    /// <para>
-    /// If no compression level is specified (<see langword="null" /> or <see cref="string.Empty"/>), the default compression level will be used.
-    /// If only a level is specified without mentioning an algorithm,
-    /// <c>gzip</c> compression will be used if the level is greater than <c>0</c>, and no compression will be used if the level is <c>0</c>.
-    /// </para>
     /// <para>
     /// For the custom and directory archive formats, this specifies compression of individual table-data segments,
     /// and the default is to compress using <c>gzip</c> at a moderate level.
     /// For <see cref="PgBackupFormat.Plain"/> output, setting a nonzero compression level causes the entire output file to be compressed,
     /// as though it had been fed through <c>gzip</c>, <c>lz4</c>, or <c>zstd</c>; but the default is not to compress.
-    /// With <c>zstd</c> compression, long mode may improve the compression ratio, at the cost of increased memory use.
     /// </para>
     /// <para>
     /// The <see cref="PgBackupFormat.Tar"/> archive format currently does not support compression at all.
     /// </para>
     /// </remarks>
-    public string? Compression { get; set; }
+    public PgBackupCompressionOptions? Compression { get; set; }
     
     /// <summary>
     /// Dump only the data, not the schema or statistics (<c>--data-only</c> switch)
@@ -133,7 +121,7 @@ public class PgBackupOptions
     /// <summary>
     /// Dump the data in this encoding (<c>--encoding</c> option)
     /// </summary>
-    public string? Encoding { get; set; }
+    public PgEncoding? Encoding { get; set; }
     
     /// <summary>
     /// Only dump these schemas (<c>--schema</c> option)
@@ -490,11 +478,11 @@ public class PgBackupOptions
     /// Key for the <c>\restrict</c> command in plain-text output. By default, it is random (<c>--restrict-key</c> option)
     /// </summary>
     /// <remarks>
-    /// Only useful if the output must be the same each time. It must only have letters and digits.
+    /// Only useful if the output must be the same each time.
     /// Not recommended for other purposes, because a malicious server that knows the key could add commands that <c>psql</c> then executes.
     /// Requires <see cref="PgBackupFormat.Plain"/> or <see cref="PgBackupFormat.Tar"/>
     /// </remarks>
-    public string? RestrictKey { get; set; }
+    public PgRestrictKey? RestrictKey { get; set; }
 
     /// <summary>
     /// Role to use for the dump (<c>SET ROLE</c>) (<c>--role</c> option)

@@ -72,6 +72,9 @@ public class OptionsArgsTests
             _ when type == typeof(string) => ("a b", ["=a b"]),
             _ when type == typeof(int) => (-2, ["=-2"]),
             _ when type == typeof(TimeSpan) => (TimeSpan.FromSeconds(1.5), ["=1500"]),
+            _ when type == typeof(PgBackupCompressionOptions) => (PgBackupCompressionOptions.Raw("a b"), ["=a b"]),
+            _ when type == typeof(PgEncoding) => (PgEncoding.Iso88595, ["=ISO_8859_5"]),
+            _ when type == typeof(PgRestrictKey) => (new PgRestrictKey("aB1"), ["=aB1"]),
             _ when type == typeof(PgBackupFormat) => (PgBackupFormat.Directory, ["=directory"]),
 #pragma warning disable CA1416 // The tool isn't started
             _ when type == typeof(PgSyncMethod) => (PgSyncMethod.SyncFs, ["=syncfs"]),
@@ -131,6 +134,23 @@ public class OptionsArgsTests
     {
         new PgBackupOptions { Tables = ["a", "b"], NoComments = true, Jobs = 4 }.GetArgs()
             .Should().BeEquivalentTo("--table=a", "--table=b", "--no-comments", "--jobs=4");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("a b")]
+    [InlineData("a-b")]
+    [InlineData("é")]
+    public void InvalidRestrictKey(string value)
+    {
+        FluentActions.Invoking(() => new PgRestrictKey(value)).Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void InvalidEncoding()
+    {
+        var options = new PgBackupOptions { Encoding = (PgEncoding)(-1) };
+        options.Invoking(o => o.GetArgs().ToList()).Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 namespace Postgres.Tools.Net;
 
 /// <summary>
-/// Compression of a whole backup file. The custom and directory formats instead compress the data of each table
+/// Compression formats of <c>pg_dump</c>
 /// </summary>
 public enum PgBackupCompression
 {

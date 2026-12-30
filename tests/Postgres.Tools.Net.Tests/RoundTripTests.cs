@@ -137,7 +137,7 @@ public class PlainRoundTripTests : RoundTripTests
 
 public class GzipInsertsRoundTripTests : RoundTripTests
 {
-    protected override PgBackupOptions Options => new() { Format = PgBackupFormat.Plain, Compression = "5", ColumnInserts = true };
+    protected override PgBackupOptions Options => new() { Format = PgBackupFormat.Plain, Compression = PgBackupCompressionOptions.Format(PgBackupCompression.Gzip, 5), ColumnInserts = true };
 
     protected override async Task<PgBackupOptions> GetOptionsAsync(TestServer server)
     {
