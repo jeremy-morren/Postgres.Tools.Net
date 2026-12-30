@@ -43,6 +43,12 @@
         <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     </ItemGroup>
 
+    <!-- The version of Microsoft.NET.Test.Sdk for .NET Core 2.2 has an old collector, which loses the date and the branches
+         when it merges the coverage of multiple projects. The collector doesn't run in the process of the tests, so a later version works too -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'netcoreapp2.2'">
+        <PackageReference Include="Microsoft.CodeCoverage" ExcludeAssets="compile;runtime" PrivateAssets="all" />
+    </ItemGroup>
+
     <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
         <!-- Internal in the library -->
         <Using Include="Polyfills" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))" />
