@@ -1,11 +1,8 @@
-using JetBrains.Annotations;
-
 namespace Postgres.Tools.Net.Psql;
 
 /// <summary>
 /// Different ways to parse an argument of a backslash command (<c>slash_option_type</c> in PostgreSQL)
 /// </summary>
-[PublicAPI]
 public enum PsqlArgumentType
 {
     /// <summary>Normal case</summary>

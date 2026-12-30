@@ -1,13 +1,11 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
-using JetBrains.Annotations;
 
 namespace Postgres.Tools.Net.Psql;
 
 /// <summary>
 /// Variables of a script (<c>src/bin/psql/variables.c</c>)
 /// </summary>
-[PublicAPI]
 public sealed class PsqlVariables : IReadOnlyCollection<KeyValuePair<string, string>>
 {
     private readonly SortedDictionary<string, string> _values = new(StringComparer.Ordinal);
@@ -85,7 +83,7 @@ public sealed class PsqlVariables : IReadOnlyCollection<KeyValuePair<string, str
     /// Try to interpret value as a boolean value (<c>ParseVariableBool</c>)
     /// </summary>
     /// <remarks>
-    /// Valid values are: true, false, yes, no, on, off, 1, 0; as well as unique prefixes thereof.
+    /// Valid values are: <c>true</c>, <c>false</c>, <c>yes</c>, <c>no</c>, <c>on</c>, <c>off</c>, <c>1</c>, <c>0</c>; as well as unique prefixes thereof.
     /// </remarks>
     /// <exception cref="PsqlCommandException">The value isn't valid</exception>
     internal static bool ParseBoolean(string value, string name)

@@ -7,7 +7,7 @@ namespace Postgres.Tools.Net.Tests;
 /// <summary>
 /// The options must have everything that the tools support
 /// </summary>
-public partial class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<OptionsTests.Fixture>
+public class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<OptionsTests.Fixture>
 {
     /// <summary>
     /// Options that the properties don't have
@@ -31,21 +31,19 @@ public partial class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<
     [InlineData(PgRestore.ToolName)]
     public void AllOptionsOfToolsShouldExist(string tool)
     {
-        var names = tool == PgBackup.ToolName ? PgBackup.OptionNames : PgRestore.OptionNames;
+        string[] names = tool == PgBackup.ToolName ? [..PgBackupOptions.ArgMap.Keys] : [..PgRestoreOptions.ArgMap.Keys];
         var supported = new HashSet<string>();
         foreach (var path in PgToolFinder.FindPgTool(tool))
         {
-            var options = OptionRegex().Matches(ShortCmdRunner.Run(path, "--help")).Select(m => m.Groups[1].Value).ToList();
+            var options = OptionRegex.Matches(ShortCmdRunner.Run(path, "--help")).Cast<Match>().Select(m => m.Groups[1].Value).ToList();
             options.Should().HaveCountGreaterThan(40);
-            options.Except(names.Values).Except(Excluded).Should().BeEmpty("the options should have everything that {0} supports", path);
+            options.Except(names).Except(Excluded).Should().BeEmpty("the options should have everything that {0} supports", path);
             supported.UnionWith(options);
         }
-        names.Values.Except(supported).Should().BeEmpty("{0} should support these", tool);
-        names.Values.Should().OnlyHaveUniqueItems();
+        names.Except(supported).Should().BeEmpty("{0} should support these", tool);
     }
 
-    [GeneratedRegex(@"^ +(?:-., )?(--[a-z-]+)", RegexOptions.Multiline)]
-    private static partial Regex OptionRegex();
+    private static readonly Regex OptionRegex = new(@"^ +(?:-., )?(--[a-z-]+)", RegexOptions.Multiline);
 
     /// <summary>
     /// Other options that are required
@@ -67,9 +65,9 @@ public partial class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<
         [nameof(PgRestoreOptions.Create)] = o => o.SchemaOnly = true
     };
 
-    public static TheoryData<string> BackupOptions => new(PgBackup.OptionNames.Keys.Except([nameof(PgBackupOptions.FileName)]));
+    public static TheoryData<string> BackupOptions => new(OptionsArgsTests.GetProperties(typeof(PgBackupOptions)).Except([nameof(PgBackupOptions.FileName)]));
 
-    public static TheoryData<string> RestoreOptions => new(PgRestore.OptionNames.Keys);
+    public static TheoryData<string> RestoreOptions => OptionsArgsTests.RestoreProperties;
 
     /// <summary>
     /// Executes the latest version of the tool with each option
@@ -79,7 +77,8 @@ public partial class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<
     public async Task BackupOption(string name)
     {
         var options = new PgBackupOptions { Format = PgBackupFormat.Custom, InstallLocation = fixture.InstallLocation };
-        BackupRequirements.GetValueOrDefault(name)?.Invoke(options);
+        if (BackupRequirements.TryGetValue(name, out var configure))
+            configure(options);
         object? value = name switch
         {
             nameof(PgBackupOptions.Format) => PgBackupFormat.Plain,
@@ -112,7 +111,8 @@ public partial class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<
     {
         await using var target = await TestServer.Latest.CreateDatabaseAsync();
         var options = new PgRestoreOptions { InstallLocation = fixture.InstallLocation };
-        RestoreRequirements.GetValueOrDefault(name)?.Invoke(options);
+        if (RestoreRequirements.TryGetValue(name, out var configure))
+            configure(options);
         if (name == nameof(PgRestoreOptions.RestrictKey))
             options.FileName = fixture.GetPath();
         if (options.DataOnly || name == nameof(PgRestoreOptions.DataOnly))
@@ -163,27 +163,6 @@ public partial class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<
             _ => throw new InvalidOperationException($"The test has no value for {name}")
         };
         property.SetValue(options, value);
-    }
-
-    [Fact]
-    public void Arguments()
-    {
-        CommandHelpers.GetArgs(
-                new PgBackupOptions
-                {
-                    Tables = ["a", "b c"],
-                    Sections = [PgBackupSection.PreData, PgBackupSection.PostData],
-                    SyncMethod = PgSyncMethod.SyncFs,
-                    LockWaitTimeout = TimeSpan.FromSeconds(1.5),
-                    ExtraFloatDigits = -1,
-                    NoComments = true
-                },
-                PgBackup.OptionNames)
-            .Should().BeEquivalentTo(
-                "--table=a", "--table=b c", "--section=pre-data", "--section=post-data", "--sync-method=syncfs",
-                "--lock-wait-timeout=1500", "--extra-float-digits=-1", "--no-comments");
-        CommandHelpers.GetArgs(new PgBackupOptions(), PgBackup.OptionNames).Should().BeEmpty();
-        CommandHelpers.GetArgs(new PgRestoreOptions(), PgRestore.OptionNames).Should().BeEmpty();
     }
 
     [Fact]
@@ -292,7 +271,7 @@ public partial class OptionsTests(OptionsTests.Fixture fixture) : IClassFixture<
 
             _connection = new NpgsqlConnection(Source.ConnString);
             await _connection.OpenAsync();
-            await using var command = new NpgsqlCommand("BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT pg_export_snapshot()", _connection);
+            using var command = new NpgsqlCommand("BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT pg_export_snapshot()", _connection);
             Snapshot = (string)(await command.ExecuteScalarAsync())!;
         }
 

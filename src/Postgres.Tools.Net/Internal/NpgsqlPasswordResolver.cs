@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -27,7 +28,7 @@ internal static class NpgsqlPasswordResolver
     private sealed record Accessors(Func<NpgsqlConnection, string> GetUserName, GetPasswordDelegate GetPassword);
 
     // Lazy also caches the exception
-    private static readonly Lazy<Accessors> Instance = new(() => Compile(typeof(NpgsqlConnection)));
+    private static readonly Lazy<Accessors> Instance = new(Compile);
 
     /// <summary>
     /// Gets the credentials of an open connection
@@ -46,15 +47,20 @@ internal static class NpgsqlPasswordResolver
     /// (connection, ct) => connection.Connector.GetPassword(connection.Connector.InferredUserName, true, ct)
     /// </code>
     /// </summary>
-    private static Accessors Compile(Type connectionType)
+    /// <remarks>
+    /// The types are constants, so that trimming (such as for native AOT) keeps these members
+    /// </remarks>
+    private static Accessors Compile()
     {
+        var connectorType = Type.GetType("Npgsql.Internal.NpgsqlConnector, Npgsql") ?? throw Changed(typeof(NpgsqlConnection), "Connector");
+
         var connection = Expression.Parameter(typeof(NpgsqlConnection), "connection");
         var ct = Expression.Parameter(typeof(CancellationToken), "cancellationToken");
 
-        var connector = Expression.Property(connection, GetProperty(connectionType, "Connector", null));
-        var userName = Expression.Property(connector, GetProperty(connector.Type, "InferredUserName", typeof(string)));
+        var connector = Expression.Property(connection, GetProperty(typeof(NpgsqlConnection), "Connector", connectorType));
+        var userName = Expression.Property(connector, GetProperty(connectorType, "InferredUserName", typeof(string)));
         var getPassword = GetMethod(
-            connector.Type, "GetPassword", typeof(ValueTask<string?>), [typeof(string), typeof(bool), typeof(CancellationToken)]);
+            connectorType, "GetPassword", typeof(ValueTask<string?>), [typeof(string), typeof(bool), typeof(CancellationToken)]);
 
         return new Accessors(
             Expression.Lambda<Func<NpgsqlConnection, string>>(userName, connection).Compile(),
@@ -64,12 +70,19 @@ internal static class NpgsqlPasswordResolver
 
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-    internal static PropertyInfo GetProperty(Type type, string name, Type? propertyType) =>
-        type.GetProperty(name, Flags) is { GetMethod: not null } property && (propertyType == null || property.PropertyType == propertyType)
+    internal static PropertyInfo GetProperty(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicProperties)] Type type,
+        string name,
+        Type propertyType) =>
+        type.GetProperty(name, Flags) is { GetMethod: not null } property && property.PropertyType == propertyType
             ? property
             : throw Changed(type, name);
 
-    internal static MethodInfo GetMethod(Type type, string name, Type returnType, Type[] parameters) =>
+    internal static MethodInfo GetMethod(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods)] Type type,
+        string name,
+        Type returnType,
+        Type[] parameters) =>
         type.GetMethod(name, Flags, null, parameters, null) is { } method && method.ReturnType == returnType
             ? method
             : throw Changed(type, name);

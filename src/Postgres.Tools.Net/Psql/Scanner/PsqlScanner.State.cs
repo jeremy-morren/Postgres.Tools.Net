@@ -3,16 +3,16 @@ using Postgres.Tools.Net.Psql.Flex;
 namespace Postgres.Tools.Net.Psql.Scanner;
 
 /// <summary>
-/// Lexer for psql scripts. Finds the end of SQL commands, and backslash commands
+/// Lexer for <c>psql</c> scripts. Finds the end of SQL commands, and backslash commands
 /// </summary>
 /// <remarks>
 /// <para>
-/// This is a port of the psql lexers of PostgreSQL 19 (<c>src/fe_utils/psqlscan.l</c> and <c>src/bin/psql/psqlscanslash.l</c>).
+/// This is a port of the <c>psql</c> lexers of PostgreSQL 19 (<c>src/fe_utils/psqlscan.l</c> and <c>src/bin/psql/psqlscanslash.l</c>).
 /// The definitions, patterns, and order of the rules are the same, so that changes in PostgreSQL can be applied here.
 /// </para>
 /// <para>
 /// The input must be UTF-8, so the handling of client encodings where bytes of a multibyte character can look like ASCII
-/// (<c>safe_encoding</c>) isn't ported. <c>psql_scan_get_location</c> isn't either, since psql doesn't use it.
+/// (<c>safe_encoding</c>) isn't ported. <c>psql_scan_get_location</c> isn't either, since <c>psql</c> doesn't use it.
 /// </para>
 /// </remarks>
 internal sealed partial class PsqlScanner(PsqlScanCallbacks callbacks, ConditionalStack conditionalStack)
@@ -24,7 +24,7 @@ internal sealed partial class PsqlScanner(PsqlScanCallbacks callbacks, Condition
     {
         public readonly ReadOnlyMemory<byte> Data = data;
 
-        /// <summary>name of variable providing data, or NULL</summary>
+        /// <summary>name of variable providing data, or <c>NULL</c></summary>
         public readonly string? VariableName = variableName;
 
         public int Position;
@@ -57,7 +57,7 @@ internal sealed partial class PsqlScanner(PsqlScanCallbacks callbacks, Condition
     /// <summary>depth of nesting in slash-star comments</summary>
     private int _xcDepth;
 
-    /// <summary>current $foo$ quote start string</summary>
+    /// <summary>current <c>$foo$</c> quote start string</summary>
     private byte[]? _dolqStart;
 
     // State used to track boundaries of BEGIN ... END blocks in function definitions, so that semicolons do not
@@ -66,7 +66,7 @@ internal sealed partial class PsqlScanner(PsqlScanCallbacks callbacks, Condition
     /// <summary>depth of begin/end pairs</summary>
     private int _beginDepth;
 
-    /// <summary>number of COPY FROM STDIN commands</summary>
+    /// <summary>number of <c>COPY FROM STDIN</c> commands</summary>
     private int _copyStdinCount;
 
     /// <summary># identifiers since start of statement</summary>
@@ -79,7 +79,7 @@ internal sealed partial class PsqlScanner(PsqlScanCallbacks callbacks, Condition
     /// Positions in the output after each <c>\;</c> that separates commands
     /// </summary>
     /// <remarks>
-    /// Not in PostgreSQL. psql sends the commands in a single query, but Npgsql requires them to be separate
+    /// Not in PostgreSQL. <c>psql</c> sends the commands in a single query, but Npgsql requires them to be separate
     /// </remarks>
     public List<int> CommandSeparators { get; } = [];
 

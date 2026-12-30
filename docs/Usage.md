@@ -13,7 +13,7 @@
 ## Supported versions
 
 - .NET 6 and later, or .NET Standard 2.0 (including .NET Framework)
-- Npgsql 8 to 11
+- Npgsql 8 to 11 (on .NET 10 and later, 10 or 11)
 - Tested with PostgreSQL 14 to 18
 
 ## Backup and restore
@@ -56,7 +56,7 @@ The tools support servers that are older than themselves (`pg_dump` 18 supports 
 
 | `PgToolSelection` | Version |
 | --- | --- |
-| `MatchVersion` (default) | The same major version as the server. If it isn't installed, throws a `PgToolNotFoundException` |
+| `ExactVersion` (default) | The same major version as the server. If it isn't installed, throws a `PgToolNotFoundException` |
 | `PreferMatchingVersion` | The same major version as the server. If it isn't installed, the earliest one that is newer |
 | `Newest` | The newest one that is installed |
 
@@ -81,7 +81,7 @@ The password is passed to the tools with an environment variable, never as an ar
 
 ## psql scripts
 
-`PsqlRestore` executes scripts with a port of the parser of `psql` 19. It supports `COPY FROM stdin`, variables, `\if`, `\gset`, `\gexec`, `\copy`, `\connect`, and gzip.
+`PsqlRestore` executes scripts with a port of the parser of `psql` 19. It supports `COPY FROM stdin`, variables, `\if`, `\gset`, `\gexec`, `\copy`, `\connect`, and gzip. On .NET 11 and later, it also supports zstd.
 
 ```csharp
 await using var stream = await httpClient.GetStreamAsync(url);

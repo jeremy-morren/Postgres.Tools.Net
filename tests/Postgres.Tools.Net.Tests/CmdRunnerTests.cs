@@ -1,6 +1,9 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
 using Postgres.Tools.Net.Commands;
+using Postgres.Tools.Net.Internal;
 
 namespace Postgres.Tools.Net.Tests;
 
@@ -48,15 +51,17 @@ public class CmdRunnerTests
     [Fact]
     public async Task FailReadingInput()
     {
-        await using var stdIn = new FailingStream();
+        using var stdIn = new FailingStream();
         await FluentActions.Awaiting(() => LongCmdRunner.RunAsync(Gzip, ["--stdout"], [], stdIn, default))
             .Should().ThrowAsync<IOException>().WithMessage("Connection lost");
     }
 
     private sealed class FailingStream : MemoryStream
     {
+#if NETCOREAPP
         public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
             throw new IOException("Connection lost");
+#endif
 
         public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
             throw new IOException("Connection lost");
@@ -100,11 +105,139 @@ public class CmdRunnerTests
             LongCmdRunner.RunAsync(Psql, ["--non-existing-option"], [], stdIn, stdOut, default));
     }
     
+    [Fact]
+    public async Task RunShell()
+    {
+        var (shell, args) = Shell("echo HelloWorld", "echo HelloWorld");
+        var expected = $"HelloWorld{Environment.NewLine}";
+        ShortCmdRunner.Run(shell, args).Should().Be(expected);
+        (await LongCmdRunner.RunAsync(shell, args, [], null, default)).Should().Be(expected);
+    }
+
+    /// <summary>
+    /// The command waits if the buffer of either output is full, so both must be read at the same time
+    /// </summary>
+    [Fact]
+    public async Task MuchOutputAndErrors()
+    {
+        var content = new string('a', 500_000);
+        using var file = TempFile.Create(content);
+        var (shell, args) = GetCommand(0);
+        ShortCmdRunner.Run(shell, args).Should().Be(content);
+        (await LongCmdRunner.RunAsync(shell, args, [], null, default)).Should().Be(content);
+
+        (shell, args) = GetCommand(3);
+        var ex = Assert.Throws<PgToolCommandFailedException>(() => ShortCmdRunner.Run(shell, args));
+        ex.ExitCode.Should().Be(3);
+        ex.StdError.Should().Be(content);
+
+        ex = await Assert.ThrowsAsync<PgToolCommandFailedException>(() => LongCmdRunner.RunAsync(shell, args, [], null, default));
+        ex.ExitCode.Should().Be(3);
+        ex.StdError.Should().Be(content);
+        return;
+
+        (string, string[]) GetCommand(int exitCode) => OperatingSystem.IsWindows()
+            ? ("cmd.exe", ["/Q", "/D", "/C", "type", file.Path, "&", "type", file.Path, ">&2", "&", "exit", $"{exitCode}"])
+            : ("/bin/sh", ["-c", $"cat \"$0\"; cat \"$0\" >&2; exit {exitCode}", file.Path]);
+    }
+
+    [Fact]
+    public async Task ShortCommandShouldTimeOut()
+    {
+        using var file = new TempFile();
+        var (command, args) = Wait(file);
+        // PowerShell can take a few seconds to start
+        var timeout = TimeSpan.FromSeconds(OperatingSystem.IsWindows() ? 8 : 1);
+        var run = Task.Run(() => ShortCmdRunner.Run(command, args, new Dictionary<string, string?>(), timeout));
+
+        using var process = await GetProcessAsync(file);
+        run.IsCompleted.Should().BeFalse();
+        (await FluentActions.Awaiting(() => run).Should().ThrowAsync<OperationCanceledException>())
+            .WithMessage($"Process timed out. {command}");
+        await ShouldExitAsync(process);
+    }
+
+    [Fact]
+    public async Task CancelLongCommand()
+    {
+        using var file = new TempFile();
+        var (command, args) = Wait(file);
+        using var cts = new CancellationTokenSource();
+        var run = LongCmdRunner.RunAsync(command, args, [], null, cts.Token);
+
+        using var process = await GetProcessAsync(file);
+        run.IsCompleted.Should().BeFalse();
+        await cts.CancelAsync();
+        // The command itself takes a minute
+        await FluentActions.Awaiting(() => run.WaitAsync(TimeSpan.FromSeconds(10))).Should().ThrowAsync<OperationCanceledException>();
+        await ShouldExitAsync(process);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void InvalidTimeout(int seconds) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ShortCmdRunner.Run(Psql, ["--version"], new Dictionary<string, string?>(), TimeSpan.FromSeconds(seconds)));
+
+    [Fact]
+    public async Task CommandDoesNotExist()
+    {
+        var command = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Assert.Throws<Win32Exception>(() => ShortCmdRunner.Run(command));
+        await Assert.ThrowsAsync<Win32Exception>(() => LongCmdRunner.RunAsync(command, [], [], null, default));
+    }
+
+    /// <summary>
+    /// The command would otherwise wait forever for its output to be read
+    /// </summary>
+    [Fact]
+    public async Task FailWritingOutput()
+    {
+        var (shell, args) = Shell("for /L %i in (0,0,1) do @echo y", "exec yes");
+        using var stdOut = new MemoryStream(new byte[100]); // Can't grow
+        await FluentActions.Awaiting(() => LongCmdRunner.RunAsync(shell, args, [], null, stdOut, default).WaitAsync(TimeSpan.FromSeconds(30)))
+            .Should().ThrowAsync<NotSupportedException>();
+    }
+
+    private static (string Command, string[] Args) Shell(string windows, string unix) => OperatingSystem.IsWindows()
+        ? ("cmd.exe", ["/Q", "/D", "/C", windows])
+        : ("/bin/sh", ["-c", unix]);
+
+    /// <summary>
+    /// Gets a command that writes its process ID to a file, and then waits. It is a single process
+    /// </summary>
+    private static (string Command, string[] Args) Wait(TempFile file) => OperatingSystem.IsWindows()
+        ? ("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", $"[IO.File]::WriteAllText('{file.Path}', \"$PID;\"); Start-Sleep 60"])
+        : ("/bin/sh", ["-c", $"echo \"$$;\" > '{file.Path}'; exec sleep 60"]);
+
+    private static async Task<Process> GetProcessAsync(TempFile file)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (true)
+        {
+            using (var stream = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                using var reader = new StreamReader(stream);
+                var text = await reader.ReadToEndAsync(cts.Token);
+                if (text.Contains(';'))
+                    return Process.GetProcessById(int.Parse(text.Split(';')[0]));
+            }
+            await Task.Delay(20, cts.Token);
+        }
+    }
+
+    private static async Task ShouldExitAsync(Process process)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await process.WaitForExitAsync(cts.Token);
+    }
+
+    private static readonly string Psql = PgToolFinder.FindPgTool("psql")[0];
+
     /// <summary>
     /// The options of gzip are different on macOS
     /// </summary>
-    private static readonly string Psql = PgToolFinder.FindPgTool("psql")[0];
-
     private static string Gzip
     {
         get

@@ -1,11 +1,8 @@
-using JetBrains.Annotations;
-
 namespace Postgres.Tools.Net.Psql;
 
 /// <summary>
 /// Options for <see cref="PsqlRestore"/>
 /// </summary>
-[PublicAPI]
 public class PsqlRestoreOptions
 {
     /// <summary>
@@ -59,6 +56,9 @@ public class PsqlRestoreOptions
     /// <summary>
     /// Timeout for each SQL statement. Defaults to <see cref="TimeSpan.Zero"/>, which is no timeout
     /// </summary>
+    /// <remarks>
+    /// Has no effect on .NET Framework, because Npgsql ignores the timeout of async commands there. Use a cancellation token instead
+    /// </remarks>
     public TimeSpan CommandTimeout { get; set; } = TimeSpan.Zero;
 }
 
@@ -67,5 +67,4 @@ public class PsqlRestoreOptions
 /// </summary>
 /// <param name="StatementCount">Number of SQL statements that succeeded</param>
 /// <param name="Errors">Errors in the script. Always empty if <see cref="PsqlRestoreOptions.OnErrorStop"/> is <c>true</c></param>
-[PublicAPI]
 public sealed record PsqlRestoreResult(int StatementCount, IReadOnlyList<PsqlScriptError> Errors);

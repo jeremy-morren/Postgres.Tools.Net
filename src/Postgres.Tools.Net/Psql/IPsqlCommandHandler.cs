@@ -1,5 +1,3 @@
-using JetBrains.Annotations;
-
 namespace Postgres.Tools.Net.Psql;
 
 /// <summary>
@@ -21,7 +19,6 @@ namespace Postgres.Tools.Net.Psql;
 /// if <see cref="PsqlRestoreOptions.OnErrorStop"/> is <c>false</c>. All other exceptions stop the script.
 /// </para>
 /// </remarks>
-[PublicAPI]
 public interface IPsqlCommandHandler
 {
     /// <summary>

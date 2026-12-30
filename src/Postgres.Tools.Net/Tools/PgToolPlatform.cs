@@ -12,10 +12,10 @@ internal sealed class PgToolPlatform : IPgToolPlatform
     private PgToolPlatform() {}
 
     public PgOperatingSystem OperatingSystem { get; } =
-        System.OperatingSystem.IsWindows() ? PgOperatingSystem.Windows
-        : System.OperatingSystem.IsLinux() ? PgOperatingSystem.Linux
-        : System.OperatingSystem.IsMacOS() ? PgOperatingSystem.MacOS
-        : PgOperatingSystem.Other;
+        System.OperatingSystem.IsWindows() ? PgOperatingSystem.Windows : 
+        System.OperatingSystem.IsLinux() ? PgOperatingSystem.Linux : 
+        System.OperatingSystem.IsMacOS() ? PgOperatingSystem.MacOS : 
+        PgOperatingSystem.Other;
 
     public string? GetEnvironmentVariable(string name) => Environment.GetEnvironmentVariable(name);
 

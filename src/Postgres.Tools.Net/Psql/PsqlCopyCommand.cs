@@ -1,14 +1,12 @@
 // Port of parse_slash_copy in src/bin/psql/copy.c of PostgreSQL 19. See THIRD-PARTY-NOTICES.txt
 
 using System.Text;
-using JetBrains.Annotations;
 
 namespace Postgres.Tools.Net.Psql;
 
 /// <summary>
 /// The arguments of <c>\copy</c>
 /// </summary>
-[PublicAPI]
 public sealed class PsqlCopyCommand
 {
     private PsqlCopyCommand() {}
@@ -29,7 +27,7 @@ public sealed class PsqlCopyCommand
     public required bool IsStandardInputOutput { get; init; }
 
     /// <summary>
-    /// parses \copy command line (<c>parse_slash_copy</c>)
+    /// parses <c>\copy</c> command line (<c>parse_slash_copy</c>)
     /// </summary>
     /// <remarks>
     /// The documented syntax is:
@@ -41,7 +39,7 @@ public sealed class PsqlCopyCommand
     /// <code>
     /// 'file path' | PROGRAM 'command' | stdin | stdout | pstdout | pstdout
     /// </code>
-    /// An undocumented fact is that you can still write BINARY before the
+    /// An undocumented fact is that you can still write <c>BINARY</c> before the
     /// tablename; this is a hangover from the pre-7.3 syntax.  The options
     /// syntax varies across backend versions, but we avoid all that mess
     /// by just transmitting the stuff after the filename literally.
@@ -159,7 +157,7 @@ public sealed class PsqlCopyCommand
     /// Gets whether a statement is <c>COPY TO STDOUT</c>, and the text after it
     /// </summary>
     /// <remarks>
-    /// Not in PostgreSQL. psql handles the response of the server, but Npgsql requires calling a different method
+    /// Not in PostgreSQL. <c>psql</c> handles the response of the server, but Npgsql requires calling a different method
     /// </remarks>
     internal static bool IsCopyToStdout(string statement) => TryGetOptions(statement, "to", out _);
 

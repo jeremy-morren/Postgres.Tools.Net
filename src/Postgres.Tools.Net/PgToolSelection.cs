@@ -1,5 +1,3 @@
-using JetBrains.Annotations;
-
 namespace Postgres.Tools.Net;
 
 /// <summary>
@@ -9,19 +7,21 @@ namespace Postgres.Tools.Net;
 /// Only the major version is compared. If there are multiple minor versions of it, then the latest is used.
 /// The tools don't support servers that are newer than themselves, so an older version is never used
 /// </remarks>
-[PublicAPI]
 public enum PgToolSelection
 {
     /// <summary>
-    /// The same version as the server. Throws a <see cref="PgToolNotFoundException"/> if it isn't installed
+    /// The same major version as the server. Throws a <see cref="PgToolNotFoundException"/> if it isn't installed
     /// </summary>
-    MatchVersion,
+    ExactVersion,
 
     /// <summary>
-    /// The same version as the server. If it isn't installed, then the earliest version that is newer
+    /// The same major version as the server. 
+    /// If the matching major version is not found, then the earliest 
+    /// major version that is newer than the server is matched instead.
     /// </summary>
     /// <remarks>
-    /// <see cref="PgRestore"/> also uses a newer version if the backup was created by one, because older versions may not be able to read it
+    /// <see cref="PgRestore"/> also uses a newer version if the backup was created by one, 
+    /// because older versions may not be able to read it
     /// </remarks>
     PreferMatchingVersion,
 

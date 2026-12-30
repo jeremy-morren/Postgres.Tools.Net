@@ -1,4 +1,3 @@
-using JetBrains.Annotations;
 using Postgres.Tools.Net.Psql.Scanner;
 
 namespace Postgres.Tools.Net.Psql;
@@ -10,7 +9,6 @@ namespace Postgres.Tools.Net.Psql;
 /// How arguments are parsed depends on the command, so they are only parsed when they are read.
 /// Arguments that aren't read are ignored.
 /// </remarks>
-[PublicAPI]
 public sealed class PsqlBackslashCommand
 {
     private readonly PsqlScanner _scanner;

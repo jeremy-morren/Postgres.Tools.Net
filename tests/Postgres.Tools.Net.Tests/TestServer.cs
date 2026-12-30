@@ -19,7 +19,7 @@ public sealed class TestServer
         (Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } servers
             ? servers
             : "localhost:5414,localhost:5415,localhost:5416,localhost:5417,localhost:5418")
-        .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        .Split([','], StringSplitOptions.RemoveEmptyEntries);
 
     private static readonly ConcurrentDictionary<string, TestServer> Servers = new();
 
@@ -56,10 +56,10 @@ public sealed class TestServer
 
     public async Task<Version> GetVersionAsync() => (await GetConnectionInfoAsync()).ServerVersion;
 
-    internal async Task<ConnectionInfo> GetConnectionInfoAsync()
+    internal async Task<PgConnectionInfo> GetConnectionInfoAsync()
     {
         await using var connection = new NpgsqlConnection(MasterConnString);
-        return await ConnectionInfo.GetAsync(connection, default);
+        return await PgConnectionInfo.GetAsync(connection, default);
     }
 
     /// <summary>
@@ -116,7 +116,7 @@ public sealed class TestServer
         return await LongCmdRunner.RunAsync(
             psql,
             ["--no-psqlrc", "--quiet", "--set=ON_ERROR_STOP=1", $"--dbname={CommandHelpers.GetDatabaseArg(database)}", .. args],
-            CommandHelpers.GetEnvVariables(connection),
+            connection.GetEnvVariables(),
             null,
             default);
     }
@@ -125,7 +125,7 @@ public sealed class TestServer
     {
         await using var connection = new NpgsqlConnection(connString);
         await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(sql, connection);
+        using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync();
     }
 
@@ -133,7 +133,7 @@ public sealed class TestServer
     {
         await using var connection = new NpgsqlConnection(connString);
         await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(sql, connection);
+        using var command = new NpgsqlCommand(sql, connection);
         return (T)(await command.ExecuteScalarAsync())!;
     }
 

@@ -1,5 +1,6 @@
 using System.Text;
 using Postgres.Tools.Net.Commands;
+using Postgres.Tools.Net.Internal;
 using Postgres.Tools.Net.Psql;
 
 namespace Postgres.Tools.Net.Tests;
@@ -27,33 +28,52 @@ public class BackupRestoreTests
         // The line endings in the function must be kept
         await database.ExecuteAsync(Schema + "CREATE FUNCTION f() RETURNS text LANGUAGE sql AS $$\nSELECT 'a\n\r\nb'\n$$;");
 
-        var file = Path.GetTempFileName();
-        try
-        {
-            await PgBackup.BackupAsync(database.ConnString, new PgBackupOptions { Format = format, Compression = compression, FileName = file });
-            using var stream = new MemoryStream();
-            await PgBackup.BackupAsync(database.ConnString, new PgBackupOptions { Format = format, Compression = compression }, stream);
+        using var tempFile = new TempFile();
+        var file = tempFile.Path;
+        await PgBackup.BackupAsync(database.ConnString, new PgBackupOptions { Format = format, Compression = compression, FileName = file });
+        using var stream = new MemoryStream();
+        await PgBackup.BackupAsync(database.ConnString, new PgBackupOptions { Format = format, Compression = compression }, stream);
 
-            if (format == PgBackupFormat.Plain)
-            {
-                var script = DumpHelpers.ReadScript(stream.ToArray());
-                script.Should().Be(DumpHelpers.ReadScript(await File.ReadAllBytesAsync(file)));
-                script.Should().Contain("\nSELECT 'a\n\r\nb'\n").And.NotContain(";\r\n");
-            }
-            else
-                stream.Length.Should().Be(new FileInfo(file).Length);
-
-            foreach (var info in new[] { await PgBackupFile.GetInfoAsync(file), PgBackupFile.GetInfo(stream.ToArray()) })
-            {
-                info.Format.Should().Be(format);
-                info.IsText.Should().Be(format == PgBackupFormat.Plain);
-                info.Compression.Should().Be(compression == "4" ? PgBackupCompression.Gzip : PgBackupCompression.None);
-            }
-        }
-        finally
+        if (format == PgBackupFormat.Plain)
         {
-            File.Delete(file);
+            var script = DumpHelpers.ReadScript(stream.ToArray());
+            script.Should().Be(DumpHelpers.ReadScript(await File.ReadAllBytesAsync(file)));
+            script.Should().Contain("\nSELECT 'a\n\r\nb'\n").And.NotContain(";\r\n");
         }
+        else
+            stream.Length.Should().Be(new FileInfo(file).Length);
+
+        foreach (var info in new[] { await PgBackupFile.GetInfoAsync(file), PgBackupFile.GetInfo(stream.ToArray()) })
+        {
+            info.Format.Should().Be(format);
+            info.IsText.Should().Be(format == PgBackupFormat.Plain);
+            info.Compression.Should().Be(compression == "4" ? PgBackupCompression.Gzip : PgBackupCompression.None);
+        }
+    }
+
+    [Theory]
+    [InlineData("gzip:5", PgBackupCompression.Gzip)]
+    [InlineData("zstd:3", PgBackupCompression.Zstd)]
+    public async Task CompressedScript(string option, PgBackupCompression compression)
+    {
+        await using var source = await Server.CreateDatabaseAsync();
+        await source.ExecuteAsync("CREATE TABLE compressed AS SELECT i FROM generate_series(1, 100000) i");
+        using var stream = new MemoryStream();
+        await PgBackup.BackupAsync(source.ConnString, new PgBackupOptions { Compression = option }, stream);
+        stream.Position = 0;
+        (await PgBackupFile.GetInfoAsync(stream)).Compression.Should().Be(compression);
+
+        await using var target = await Server.CreateDatabaseAsync();
+        var restore = () => PsqlRestore.RestoreAsync(target.ConnString, stream);
+#if !NET11_0_OR_GREATER
+        if (compression == PgBackupCompression.Zstd)
+        {
+            await restore.Should().ThrowAsync<NotSupportedException>();
+            return;
+        }
+#endif
+        await restore();
+        (await target.QueryAsync<long>("SELECT count(*) FROM compressed")).Should().Be(100000);
     }
 
     [Theory]
@@ -97,7 +117,7 @@ public class BackupRestoreTests
         {
             await using var database = await Server.CreateDatabaseAsync();
             var options = new PgRestoreOptions { Database = database.Name, Format = specify ? format : null, ExitOnError = true };
-            await using var stream = File.OpenRead(path);
+            using var stream = File.OpenRead(path);
             if (specify)
                 await PgRestore.RestoreAsync(Server.MasterConnString, options, path);
             else
@@ -187,10 +207,33 @@ public class BackupRestoreTests
             .Should().ThrowAsync<OperationCanceledException>().WaitAsync(TimeSpan.FromSeconds(60));
     }
 
+    [Fact]
+    public async Task ErrorsShouldNotHaveColors()
+    {
+        const string variable = "PG_COLOR";
+        var previous = Environment.GetEnvironmentVariable(variable);
+        Environment.SetEnvironmentVariable(variable, "always");
+        try
+        {
+            var error = (await FluentActions.Awaiting(() => PgBackup.BackupAsync(Server.MasterConnString, new PgBackupOptions(), "missing", new MemoryStream()))
+                .Should().ThrowAsync<PgToolCommandFailedException>()).Which;
+            error.StdError.Should().StartWith("pg_dump: error: ").And.NotContain("\e");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, previous);
+        }
+    }
+
     private sealed class FailingStream : MemoryStream
     {
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            throw new InvalidTimeZoneException();
+
+#if NETCOREAPP
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
             throw new InvalidTimeZoneException();
+#endif
     }
 
     /// <summary>
@@ -198,10 +241,18 @@ public class BackupRestoreTests
     /// </summary>
     private sealed class CancellingStream(CancellationTokenSource source) : MemoryStream
     {
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        {
+            source.Cancel();
+            return Task.CompletedTask;
+        }
+
+#if NETCOREAPP
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
         {
             source.Cancel();
             return default;
         }
+#endif
     }
 }

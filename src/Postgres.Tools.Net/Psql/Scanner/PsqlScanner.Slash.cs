@@ -332,7 +332,7 @@ internal sealed partial class PsqlScanner
     }
 
     /// <summary>
-    /// Scan the command name of a psql backslash command (<c>psql_scan_slash_command</c>)
+    /// Scan the command name of a <c>psql</c> backslash command (<c>psql_scan_slash_command</c>)
     /// </summary>
     /// <remarks>
     /// This should be called after <see cref="Scan"/> returns <see cref="PsqlScanResult.Backslash"/>.
@@ -372,11 +372,11 @@ internal sealed partial class PsqlScanner
     /// </param>
     /// <param name="quote">0 if no quoting was found, else the last quote symbol used in the argument</param>
     /// <param name="semicolon">
-    /// If true, unquoted trailing semicolon(s) that would otherwise be taken as part of the option string will be stripped
+    /// If <c>true</c>, unquoted trailing semicolon(s) that would otherwise be taken as part of the option string will be stripped
     /// </param>
     /// <returns>The argument, or <c>null</c> if there are no more arguments</returns>
     /// <exception cref="FormatException">
-    /// The argument has unmatched quotes. psql logs an error, and then handles it as if there was no argument
+    /// The argument has unmatched quotes. <c>psql</c> logs an error, and then handles it as if there was no argument
     /// </exception>
     public string? ScanSlashOption(PsqlArgumentType type, out char quote, bool semicolon)
     {
@@ -463,7 +463,7 @@ internal sealed partial class PsqlScanner
     }
 
     /// <summary>
-    /// Eat up any unused \\ to complete a backslash command (<c>psql_scan_slash_command_end</c>)
+    /// Eat up any unused <c>\\</c> to complete a backslash command (<c>psql_scan_slash_command_end</c>)
     /// </summary>
     public void ScanSlashCommandEnd()
     {
@@ -509,7 +509,7 @@ internal sealed partial class PsqlScanner
     /// <remarks>
     /// Note that a string like FOO"BAR"BAZ will be converted to fooBARbaz;
     /// this is somewhat inconsistent with the SQL spec, which would have us
-    /// parse it as several identifiers.  But for psql's purposes, we want a
+    /// parse it as several identifiers.  But for <c>psql</c>'s purposes, we want a
     /// string like "foo"."bar" to be treated as one option, so there's little
     /// choice; this routine doesn't get to change the token boundaries.
     /// </remarks>
@@ -545,7 +545,7 @@ internal sealed partial class PsqlScanner
     /// Evaluate a backticked substring of a slash command's argument (<c>evaluate_backtick</c>)
     /// </summary>
     /// <remarks>
-    /// The portion of output_buf starting at backtick_start_offset is evaluated
+    /// The portion of <c>output_buf</c> starting at <c>backtick_start_offset</c> is evaluated
     /// as a shell command and then replaced by the command's output.
     /// </remarks>
     private void EvaluateBacktick()

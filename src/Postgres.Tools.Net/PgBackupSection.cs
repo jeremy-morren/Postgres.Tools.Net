@@ -1,11 +1,8 @@
-using JetBrains.Annotations;
-
 namespace Postgres.Tools.Net;
 
 /// <summary>
 /// Section of a backup
 /// </summary>
-[PublicAPI]
 public enum PgBackupSection
 {
     /// <summary>
@@ -14,12 +11,12 @@ public enum PgBackupSection
     PreData,
 
     /// <summary>
-    /// Data of tables, large objects, and values of sequences
+    /// Data of tables, large objects, values of sequences, and statistics of tables
     /// </summary>
     Data,
 
     /// <summary>
-    /// Definitions of indexes, triggers, rules, and constraints (except validated check and not-null constraints)
+    /// Definitions of indexes, triggers, rules, and constraints (except validated check and not-null constraints), and statistics of indexes
     /// </summary>
     PostData
 }

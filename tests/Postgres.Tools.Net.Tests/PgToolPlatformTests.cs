@@ -84,10 +84,10 @@ public class PgToolPlatformTests
             .Add("/usr/local/bin/pg_dump", null); // Can't run
         var version = Version.Parse(server);
 
-        Check(PgToolSelection.MatchVersion, match);
+        Check(PgToolSelection.ExactVersion, match);
         Check(PgToolSelection.PreferMatchingVersion, prefer);
         Check(PgToolSelection.Newest, prefer == null ? null : "/opt/PostgreSQL/18");
-        default(PgToolSelection).Should().Be(PgToolSelection.MatchVersion);
+        default(PgToolSelection).Should().Be(PgToolSelection.ExactVersion);
         return;
 
         void Check(PgToolSelection selection, string? expected)
@@ -98,7 +98,7 @@ public class PgToolPlatformTests
                 find().Should().Be($"{expected}/bin/pg_dump");
                 return;
             }
-            var required = selection == PgToolSelection.MatchVersion ? $"{version.Major}. " : $"{version.Major} or later. ";
+            var required = selection == PgToolSelection.ExactVersion ? $"{version.Major}. " : $"{version.Major} or later. ";
             var message = find.Should().Throw<PgToolNotFoundException>().WithMessage(
                 $"*{server}*requires version {required}*14.5 (/usr/lib/postgresql/14/bin/pg_dump)*18.10*Failed to run: /usr/local/bin/pg_dump (library missing)*").Which.Message;
             // Only suggests this if it would help
@@ -206,7 +206,7 @@ public class PgToolPlatformTests
         private bool IsIn(string file, string directory) =>
             file.StartsWith(directory.TrimEnd(Separator) + Separator, _windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
-        public string ResolveLink(string path) => _links.GetValueOrDefault(path, path);
+        public string ResolveLink(string path) => _links.TryGetValue(path, out var target) ? target : path;
 
         public string GetVersionOutput(string path) => _files[path] is { } version
             ? $"pg_dump (PostgreSQL) {version}{(_windows ? "\r\n" : " (Debian)\n")}"

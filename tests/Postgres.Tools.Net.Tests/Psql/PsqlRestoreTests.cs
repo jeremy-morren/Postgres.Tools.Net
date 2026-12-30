@@ -406,7 +406,7 @@ public class PsqlRestoreTests(DatabaseFixture fixture) : IClassFixture<DatabaseF
 
         async Task<object?> ExecuteAsync(string sql)
         {
-            await using var command = new NpgsqlCommand(sql, connection);
+            using var command = new NpgsqlCommand(sql, connection);
             return await command.ExecuteScalarAsync();
         }
     }
@@ -421,6 +421,8 @@ public class PsqlRestoreTests(DatabaseFixture fixture) : IClassFixture<DatabaseF
         ((PostgresException)e.InnerException!).SqlState.Should().Be(PostgresErrorCodes.DivisionByZero);
     }
 
+#if !NETFRAMEWORK
+    // Npgsql ignores the timeout of async commands there
     [Theory]
     [InlineData("SELECT pg_sleep(20);")]
     [InlineData("COPY (SELECT pg_sleep(20)) TO STDOUT;")]
@@ -429,6 +431,7 @@ public class PsqlRestoreTests(DatabaseFixture fixture) : IClassFixture<DatabaseF
         var e = await ShouldFailAsync(script, o => o.CommandTimeout = TimeSpan.FromSeconds(1));
         e.InnerException.Should().BeOfType<NpgsqlException>().Which.InnerException.Should().BeOfType<TimeoutException>();
     }
+#endif
 
     [Fact]
     public async Task Cancel()
@@ -442,7 +445,7 @@ public class PsqlRestoreTests(DatabaseFixture fixture) : IClassFixture<DatabaseF
     [Fact]
     public async Task DoesNotDisposeStream()
     {
-        await using var stream = new MemoryStream("SELECT 1;"u8.ToArray());
+        using var stream = new MemoryStream("SELECT 1;"u8.ToArray());
         await PsqlRestore.RestoreAsync(_database.ConnString, stream);
         stream.CanRead.Should().BeTrue();
     }

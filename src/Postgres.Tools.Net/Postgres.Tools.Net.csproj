@@ -1,16 +1,29 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <!-- .NET 6 and 7 can't use the netstandard2.0 build, because the same build of Npgsql has its own DbBatch types -->
-        <TargetFrameworks>netstandard2.0;net6.0;net8.0</TargetFrameworks>
+        <!-- .NET 6 and 7 can't use the netstandard builds, because the same builds of Npgsql have their own DbBatch types -->
+        <!-- The .NET 10 and 11 builds are compiled with Npgsql 10, and the others with Npgsql 8 (see Directory.Packages.props) -->
+        <!-- .NET 11 supports zstd -->
+        <TargetFrameworks>netstandard2.0;netstandard2.1;net6.0;net8.0;net10.0;net11.0</TargetFrameworks>
         <CheckEolTargetFramework>false</CheckEolTargetFramework>
-        <!-- The code is the same for all frameworks, except the polyfills, which the analyzers don't support -->
-        <EnableNETAnalyzers Condition="'$(TargetFramework)' != 'net8.0'">false</EnableNETAnalyzers>
-        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+        <!-- Here it also warns about "await using" with ConfigureAwait(false). The other builds check the same code -->
+        <NoWarn Condition="$(TargetFramework.StartsWith('netstandard'))">$(NoWarn);CA2007</NoWarn>
+
+        <!-- Only .NET 8 and later support AotCompatible -->
+        <IsAotCompatible Condition="!$(TargetFramework.StartsWith('netstandard')) and '$(TargetFramework)' != 'net6.0'">true</IsAotCompatible>
+
+        <!-- AotCompatible automatically enables IsTrimmable, but we need to enable it for net6.0 -->
+        <IsTrimmable Condition="!$(TargetFramework.StartsWith('netstandard'))">true</IsTrimmable>
+
+        <!-- ArgumentNullException.ThrowIfNull and similar, from Polyfill -->
+        <PolyArgumentExceptions>true</PolyArgumentExceptions>
 
         <Description>Backup and restore PostgreSQL databases: runs pg_dump and pg_restore of the right version, and restores psql scripts with Npgsql</Description>
         <PackageTags>postgres;postgresql;npgsql;backup;restore;pg_dump;pg_restore;psql</PackageTags>
         <PackageLicenseExpression>MIT AND PostgreSQL</PackageLicenseExpression>
+        
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
     </PropertyGroup>
 
     <ItemGroup>
@@ -19,19 +32,15 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- The attributes aren't in the compiled assembly, so it isn't a dependency of the package -->
-        <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
         <PackageReference Include="Npgsql" />
     </ItemGroup>
 
-    <ItemGroup Condition="'$(TargetFramework)' != 'net8.0'">
+    <ItemGroup Condition="$(TargetFramework.StartsWith('netstandard')) or '$(TargetFramework)' == 'net6.0'">
         <!-- Only source code, so it isn't a dependency of the package -->
         <PackageReference Include="Polyfill" PrivateAssets="all" />
     </ItemGroup>
 
-    <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
-        <!-- .NET Core 3.1 and .NET 5 use the netstandard2.1 build of Npgsql, which doesn't have this dependency -->
-        <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+    <ItemGroup Condition="$(TargetFramework.StartsWith('netstandard'))">
         <PackageReference Include="System.Text.Encoding.CodePages" />
     </ItemGroup>
 
@@ -40,6 +49,15 @@
         <!-- License of the code that is ported from PostgreSQL -->
         <None Include="..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" Visible="false" />
     </ItemGroup>
+
+    <!-- The trim and AOT analyzers. The version is otherwise that of the SDK, and then the lock file only works with the same SDK -->
+    <Target Name="PinILLinkPack" BeforeTargets="ProcessFrameworkReferences">
+        <ItemGroup>
+            <KnownILLinkPack Condition="'%(TargetFramework)' == 'net8.0'" ILLinkPackVersion="8.0.34" />
+            <KnownILLinkPack Condition="'%(TargetFramework)' == 'net10.0'" ILLinkPackVersion="10.0.16" />
+            <KnownILLinkPack Condition="'%(TargetFramework)' == 'net11.0'" ILLinkPackVersion="11.0.1" />
+        </ItemGroup>
+    </Target>
 
     <ItemGroup>
         <InternalsVisibleTo Include="Postgres.Tools.Net.Tests" Key="$(StrongNamePublicKey)" />

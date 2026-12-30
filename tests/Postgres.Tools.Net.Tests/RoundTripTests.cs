@@ -89,7 +89,7 @@ public class TarRoundTripTests : RoundTripTests
     protected override async Task RestoreAsync(TestServer server, TestDatabase database, string path)
     {
         // Also tests a stream that doesn't support seeking
-        await using var stream = new NonSeekableStream(File.OpenRead(path));
+        using var stream = new NonSeekableStream(File.OpenRead(path));
         await PgRestore.RestoreAsync(database.ConnString, await GetRestoreOptionsAsync(server), stream);
     }
 }
@@ -121,7 +121,7 @@ public class PlainRoundTripTests : RoundTripTests
 
     protected override async Task RestoreAsync(TestServer server, TestDatabase database, string path)
     {
-        await using var stream = new NonSeekableStream(File.OpenRead(path));
+        using var stream = new NonSeekableStream(File.OpenRead(path));
         var result = await PsqlRestore.RestoreAsync(database.ConnString, stream);
         result.StatementCount.Should().BeGreaterThan(100);
         result.Errors.Should().BeEmpty();
@@ -148,7 +148,7 @@ public class GzipInsertsRoundTripTests : RoundTripTests
 /// The seed is a script for psql, so psql itself should create the same database
 /// </summary>
 [Trait("Category", "Seed")]
-public partial class SeedTests
+public class SeedTests
 {
     public static TheoryData<string> Servers => TestServer.All;
 
@@ -165,11 +165,10 @@ public partial class SeedTests
         return;
 
         // The metadata of TimescaleDB has the time that objects were created, and a random ID
-        static string Normalize(string script) => MetadataRegex().Replace(script, "metadata");
+        static string Normalize(string script) => MetadataRegex.Replace(script, "metadata");
     }
 
-    [GeneratedRegex(@"20[2-9][5-9]-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?\+00|(?<=^(exported_)?uuid\t)[\w-]+", RegexOptions.Multiline)]
-    private static partial Regex MetadataRegex();
+    private static readonly Regex MetadataRegex = new(@"20[2-9][5-9]-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?\+00|(?<=^(exported_)?uuid\t)[\w-]+", RegexOptions.Multiline);
 }
 
 /// <summary>
@@ -179,8 +178,13 @@ public sealed class NonSeekableStream(Stream stream, int maxRead = 1000) : Strea
 {
     public override int Read(byte[] buffer, int offset, int count) => stream.Read(buffer, offset, Math.Min(count, maxRead));
 
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+        stream.ReadAsync(buffer, offset, Math.Min(count, maxRead), cancellationToken);
+
+#if NETCOREAPP
     public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
         stream.ReadAsync(buffer[..Math.Min(buffer.Length, maxRead)], cancellationToken);
+#endif
 
     protected override void Dispose(bool disposing)
     {

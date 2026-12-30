@@ -4,7 +4,7 @@
 namespace Postgres.Tools.Net.Psql.Scanner;
 
 /// <summary>
-/// Start conditions of the psql lexers. The names are the same as in PostgreSQL
+/// Start conditions of the <c>psql</c> lexers. The names are the same as in PostgreSQL
 /// </summary>
 internal enum PsqlStartCondition
 {
@@ -26,7 +26,7 @@ internal enum PsqlStartCondition
     xqs,
     /// <summary>extended quoted strings (support backslash escape sequences)</summary>
     xe,
-    /// <summary>$foo$ quoted strings</summary>
+    /// <summary><c>$foo$</c> quoted strings</summary>
     xdolq,
     /// <summary>quoted identifier with Unicode escapes</summary>
     xui,

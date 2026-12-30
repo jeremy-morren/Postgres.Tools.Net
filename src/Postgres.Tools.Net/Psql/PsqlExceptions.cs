@@ -1,11 +1,8 @@
-using JetBrains.Annotations;
-
 namespace Postgres.Tools.Net.Psql;
 
 /// <summary>
 /// A backslash command failed. Like an SQL error, the script continues if <see cref="PsqlRestoreOptions.OnErrorStop"/> is <c>false</c>
 /// </summary>
-[PublicAPI]
 public class PsqlCommandException : Exception
 {
     /// <summary/>
@@ -18,7 +15,6 @@ public class PsqlCommandException : Exception
 /// <remarks>
 /// To support the feature, implement it with a <see cref="IPsqlCommandHandler"/>
 /// </remarks>
-[PublicAPI]
 public class PsqlNotSupportedException : NotSupportedException
 {
     /// <summary/>
@@ -28,7 +24,6 @@ public class PsqlNotSupportedException : NotSupportedException
 /// <summary>
 /// A script was stopped because of an error
 /// </summary>
-[PublicAPI]
 public class PsqlScriptException : Exception
 {
     internal PsqlScriptException(PsqlScriptError error)

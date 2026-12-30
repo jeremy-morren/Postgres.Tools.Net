@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Postgres.Tools.Net.Tests;
 
-public static partial class DumpHelpers
+public static class DumpHelpers
 {
     /// <summary>
     /// Dumps everything in a database as a script, to compare databases
@@ -30,7 +30,7 @@ public static partial class DumpHelpers
         using var input = new MemoryStream(script);
         using Stream stream = script is [0x1f, 0x8b, ..] ? new GZipStream(input, CompressionMode.Decompress) : input;
         using var reader = new StreamReader(stream, new UTF8Encoding(false, true));
-        return RestrictRegex().Replace(reader.ReadToEnd(), "");
+        return RestrictRegex.Replace(reader.ReadToEnd(), "");
     }
 
     /// <summary>
@@ -76,6 +76,5 @@ public static partial class DumpHelpers
             string.Join('\n', lines.Skip(Math.Max(0, index - 3)).Take(7).Select(l => l.Length > 200 ? l[..200] + "..." : l));
     }
 
-    [GeneratedRegex(@"^\\(un)?restrict .*(\r?\n)?", RegexOptions.Multiline)]
-    private static partial Regex RestrictRegex();
+    private static readonly Regex RestrictRegex = new(@"^\\(un)?restrict .*(\r?\n)?", RegexOptions.Multiline);
 }

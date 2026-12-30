@@ -1,22 +1,23 @@
 # Development
 
-The tests require PostgreSQL 14 to 18 with extensions. One image has all of them:
+The tests require PostgreSQL 14 to 18 with extensions. One [image](../tests/Dockerfile) has all of them:
 
 ```bash
 # Run the tests in the container, on Linux
-docker build -t postgres-tools-net-tests .
+docker build -f tests/Dockerfile -t postgres-tools-net-tests .
 docker run --rm postgres-tools-net-tests --framework net10.0
 
 # Or only run the servers there, and the tests here
-docker build --target servers -t postgres-tools-net-servers .
+docker build -f tests/Dockerfile --target servers -t postgres-tools-net-servers .
 docker run -d --name postgres-tools-net-servers -p 127.0.0.1:5414-5418:5414-5418 postgres-tools-net-servers
 dotnet test
 ```
 
-- `-p:NpgsqlVersion=11.0.0` tests another version of Npgsql, and `-p:LibraryFramework=netstandard2.0` (or `net6.0`), with `--framework net8.0`, tests that build of the library.
+- The tests run on every framework from .NET Core 2.2 to .NET 11, and on Windows, also .NET Framework 4.8. `--framework net10.0` selects one. .NET Framework and .NET Core 2.2 use the `netstandard2.0` build of the library, and .NET Core 3.1 and .NET 5 the `netstandard2.1` build.
+- `-p:NpgsqlVersion=11.0.0` tests another version of Npgsql.
 - `PG_TEST_SERVERS` is a list of the servers, e.g. `localhost:5418`. With one server, or without the extensions, use `--filter "Category!=Seed&Category!=CrossVersion"`.
 - `PG_REGRESS_DIR` is a directory of scripts to compare with the real `psql`, e.g. `src/test/regress/sql` of PostgreSQL.
-- [CI](../.github/workflows/pull_request.yml) runs everything on Ubuntu in the container, and everything except the seed database on Windows and macOS, because the extensions aren't available there. They use PostgreSQL 14 to 18, except that Homebrew no longer has 14 for macOS.
+- [CI](../.github/workflows/pull_request.yml) runs the same frameworks on Ubuntu (in the container) and Windows. The seed database is only tested on Ubuntu, because its extensions aren't available for Windows and macOS. macOS runs .NET 6 and later, without PostgreSQL 14, which Homebrew no longer has.
 - Package versions are in [Directory.Packages.props](../Directory.Packages.props), and the output is in `artifacts`.
 - [tests/Seed](../tests/Seed) creates the database for the tests. It uses as many features of PostgreSQL as possible, as well as PostGIS, TimescaleDB, pgvector, and others.
 

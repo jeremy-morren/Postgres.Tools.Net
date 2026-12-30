@@ -78,18 +78,16 @@ public class PasswordTests
         const string variable = "PGPASSWORD";
         var previous = Environment.GetEnvironmentVariable(variable);
         Environment.SetEnvironmentVariable(variable, null);
-        var file = Path.GetTempFileName();
+        using var file = TempFile.Create("*:*:*:*:postgres\n");
         try
         {
-            await File.WriteAllTextAsync(file, "*:*:*:*:postgres\n");
             if (!OperatingSystem.IsWindows())
-                ShortCmdRunner.Run("chmod", "600", file);
-            await using var connection = new NpgsqlConnection($"{WithoutPassword};Passfile={file}");
+                ShortCmdRunner.Run("chmod", "600", file.Path);
+            await using var connection = new NpgsqlConnection($"{WithoutPassword};Passfile={file.Path}");
             await ShouldBackupAsync(connection);
         }
         finally
         {
-            File.Delete(file);
             Environment.SetEnvironmentVariable(variable, previous);
         }
     }
@@ -133,7 +131,7 @@ public class PasswordTests
     [Fact]
     public void ChangedInternals()
     {
-        Validate(() => NpgsqlPasswordResolver.GetProperty(typeof(Changed), "Missing", null), "Missing");
+        Validate(() => NpgsqlPasswordResolver.GetProperty(typeof(Changed), "Missing", typeof(string)), "Missing");
         Validate(() => NpgsqlPasswordResolver.GetProperty(typeof(Changed), "InferredUserName", typeof(string)), "InferredUserName");
         Validate(() => NpgsqlPasswordResolver.GetMethod(typeof(Changed), "GetPassword", typeof(ValueTask<string?>), [typeof(string)]), "GetPassword");
         Validate(() => NpgsqlPasswordResolver.GetMethod(typeof(Changed), "GetPassword", typeof(ValueTask<string?>), [typeof(bool)]), "GetPassword");

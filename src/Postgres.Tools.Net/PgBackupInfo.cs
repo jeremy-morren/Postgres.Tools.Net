@@ -1,35 +1,26 @@
-using JetBrains.Annotations;
-
 namespace Postgres.Tools.Net;
-
-/// <summary>
-/// Compression of a whole backup file. The custom and directory formats instead compress the data of each table
-/// </summary>
-[PublicAPI]
-public enum PgBackupCompression
-{
-    /// <summary>Not compressed</summary>
-    None,
-    /// <summary>gzip</summary>
-    Gzip,
-    /// <summary>LZ4</summary>
-    Lz4,
-    /// <summary>Zstandard</summary>
-    Zstd
-}
 
 /// <summary>
 /// Information about a backup
 /// </summary>
-[PublicAPI]
 public sealed class PgBackupInfo
 {
-    internal PgBackupInfo() {}
+    internal PgBackupInfo(
+        PgBackupFormat? format,
+        PgBackupCompression compression = PgBackupCompression.None,
+        Version? toolVersion = null,
+        Version? serverVersion = null)
+    {
+        Format = format;
+        Compression = compression;
+        ToolVersion = toolVersion;
+        ServerVersion = serverVersion;
+    }
 
     /// <summary>
     /// Format, or <c>null</c> if it isn't a format of <c>pg_dump</c>
     /// </summary>
-    public PgBackupFormat? Format { get; internal init; }
+    public PgBackupFormat? Format { get; }
 
     /// <summary>
     /// Whether the backup is an SQL script. Use <see cref="Psql.PsqlRestore"/> to restore it, and <see cref="PgRestore"/> for others
@@ -39,7 +30,7 @@ public sealed class PgBackupInfo
     /// <summary>
     /// Compression of the file. <c>pg_dump</c> only compresses scripts as a whole
     /// </summary>
-    public PgBackupCompression Compression { get; internal init; }
+    public PgBackupCompression Compression { get; }
 
     /// <summary>
     /// Version of <c>pg_dump</c> that created the backup, or <c>null</c> if it is unknown (such as for scripts)
@@ -47,10 +38,10 @@ public sealed class PgBackupInfo
     /// <remarks>
     /// Older versions of <c>pg_restore</c> might not be able to read the backup
     /// </remarks>
-    public Version? ToolVersion { get; internal init; }
+    public Version? ToolVersion { get; }
 
     /// <summary>
     /// Version of the server that the backup is of, or <c>null</c> if it is unknown (such as for scripts)
     /// </summary>
-    public Version? ServerVersion { get; internal init; }
+    public Version? ServerVersion { get; }
 }
