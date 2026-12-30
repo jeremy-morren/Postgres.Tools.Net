@@ -39,7 +39,20 @@ jobs:
       - uses: actions/checkout@v7
       # Without buildx, because the runner doesn't have enough disk space for two copies of the image
       - run: docker build -f tests/Dockerfile -t postgres-tools-net-tests .
-      - run: docker run --rm postgres-tools-net-tests ${{ matrix.args }}
+      - run: >
+          docker run --rm -v "$PWD/artifacts/test-results:/src/artifacts/test-results"
+          postgres-tools-net-tests --settings tests/ci.runsettings ${{ matrix.args }}
+      - &upload
+        name: Upload the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ runner.os }}-${{ strategy.job-index }}
+          # The coverage is also in the attachments of the .trx
+          path: |
+            artifacts/test-results
+            !artifacts/test-results/**/In/**
+          retention-days: 7
 
   # The same with the servers and tools for Windows, and also .NET Framework.
   # The seed database only uses the extensions that install-windows.bat installs
@@ -78,9 +91,10 @@ jobs:
           for version in 14 15 16 17 18; do
             tests/docker/start-local-server.sh "/c/Program Files/PostgreSQL/$version/bin" "$RUNNER_TEMP/pg$version" "54$version"
           done
-      - run: dotnet test ${{ matrix.args }}
+      - run: dotnet test --settings tests/ci.runsettings ${{ matrix.args }}
         env:
           PG_TEST_SERVERS: localhost:5414,localhost:5415,localhost:5416,localhost:5417,localhost:5418
+      - *upload
 
   # All frameworks that support macOS on ARM. The seed database only uses the extensions that are part of PostgreSQL
   macos:
@@ -108,9 +122,60 @@ jobs:
           for version in 15 16 17 18; do
             tests/docker/start-local-server.sh "$(brew --prefix "postgresql@$version")/bin" "$RUNNER_TEMP/pg$version" "54$version"
           done
-      - run: dotnet test
+      - run: dotnet test --settings tests/ci.runsettings
         env:
           PG_TEST_SERVERS: localhost:5415,localhost:5416,localhost:5417,localhost:5418
+      - *upload
+
+  # Comments on the pull request with the results and code coverage of all jobs, also if tests failed.
+  # Not for forks, because their workflows can't write to this repository
+  report:
+    name: Report
+    needs: [ubuntu, windows, macos]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write # For the details of failed tests
+      pull-requests: write
+    steps:
+      # The coverage report includes the source code
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: test-results-*
+          path: test-results
+      - name: Comment with the test results
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          files: test-results/**/*.trx
+      - name: Create the coverage report
+        run: tests/coverage-report.sh test-results coverage
+      - name: Upload the coverage report
+        id: coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage
+      - name: Comment with the coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+          REPORT_URL: ${{ steps.coverage.outputs.artifact-url }}
+        run: |
+          marker='<!-- coverage -->'
+          { echo "$marker"; cat coverage/SummaryGithub.md; echo; echo "[Full report]($REPORT_URL)"; } > comment.md
+          cat comment.md >> "$GITHUB_STEP_SUMMARY"
+          # Each push replaces the comment, as for the test results
+          id=$(gh api "$COMMENTS" --paginate --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --field body=@comment.md --silent
+          else
+            gh api "$COMMENTS" --field body=@comment.md --silent
+          fi
 
   pack:
     needs: [ubuntu, windows, macos]

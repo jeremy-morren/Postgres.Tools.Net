@@ -19,6 +19,7 @@ dotnet test
 - `PG_REGRESS_DIR` is a directory of scripts to compare with the real `psql`, e.g. `src/test/regress/sql` of PostgreSQL.
 - [CI](../.github/workflows/pull_request.yml) runs the same frameworks on Ubuntu (in the container) and Windows. macOS runs .NET 6 and later, without PostgreSQL 14, which Homebrew no longer has.
 - Package versions are in [Directory.Packages.props](../Directory.Packages.props), and the output is in `artifacts`.
+- On pull requests, CI comments with the test results and code coverage of all jobs. To create the same report locally, run `dotnet test --settings tests/ci.runsettings`, and then `tests/coverage-report.sh artifacts/test-results artifacts/coverage`.
 - [tests/Seed](../tests/Seed) creates the database for the tests. It uses as many features of PostgreSQL as possible, as well as PostGIS, TimescaleDB, pgvector, and others. Extensions that aren't part of PostgreSQL are only used if the server has them: the container has all of them, Windows has pg_partman, and TimescaleDB for PostgreSQL 16 and later, and macOS has none.
 
 ## Releases

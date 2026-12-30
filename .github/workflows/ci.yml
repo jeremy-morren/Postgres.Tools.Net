@@ -16,6 +16,11 @@ jobs:
   test:
     name: Test
     uses: ./.github/workflows/pull_request.yml
+    # Required by the report job, although that only runs for pull requests
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
 
   # Every push that passes creates a draft release, or replaces the draft of the same version (see version.props).
   # Publishing the draft starts release.yml
