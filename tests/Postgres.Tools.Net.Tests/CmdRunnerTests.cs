@@ -144,17 +144,22 @@ public class CmdRunnerTests
     [Fact]
     public async Task ShortCommandShouldTimeOut()
     {
-        using var file = new TempFile();
-        var (command, args) = Wait(file);
-        // PowerShell can take a few seconds to start
-        var timeout = TimeSpan.FromSeconds(OperatingSystem.IsWindows() ? 8 : 1);
-        var run = Task.Run(() => ShortCmdRunner.Run(command, args, new Dictionary<string, string?>(), timeout));
+        // PowerShell usually starts within a second, but can take much longer, so that it is stopped before it writes its ID
+        foreach (var seconds in new[] { 2, 8, 30 })
+        {
+            using var file = new TempFile();
+            var (command, args) = Wait(file);
+            var run = Task.Run(() => ShortCmdRunner.Run(command, args, new Dictionary<string, string?>(), TimeSpan.FromSeconds(seconds)));
 
-        using var process = await GetProcessAsync(file);
-        run.IsCompleted.Should().BeFalse();
-        (await FluentActions.Awaiting(() => run).Should().ThrowAsync<OperationCanceledException>())
-            .WithMessage($"Process timed out. {command}");
-        await ShouldExitAsync(process);
+            using var process = await GetProcessAsync(file, run);
+            (await FluentActions.Awaiting(() => run).Should().ThrowAsync<OperationCanceledException>())
+                .WithMessage($"Process timed out. {command}");
+            if (process == null)
+                continue;
+            await ShouldExitAsync(process);
+            return;
+        }
+        Assert.Fail("The process didn't start in time");
     }
 
     [Fact]
@@ -165,12 +170,13 @@ public class CmdRunnerTests
         using var cts = new CancellationTokenSource();
         var run = LongCmdRunner.RunAsync(command, args, [], null, cts.Token);
 
-        using var process = await GetProcessAsync(file);
+        using var process = await GetProcessAsync(file, run);
+        process.Should().NotBeNull();
         run.IsCompleted.Should().BeFalse();
         await cts.CancelAsync();
         // The command itself takes a minute
         await FluentActions.Awaiting(() => run.WaitAsync(TimeSpan.FromSeconds(10))).Should().ThrowAsync<OperationCanceledException>();
-        await ShouldExitAsync(process);
+        await ShouldExitAsync(process!);
     }
 
     [Theory]
@@ -211,7 +217,10 @@ public class CmdRunnerTests
         ? ("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", $"[IO.File]::WriteAllText('{file.Path}', \"$PID;\"); Start-Sleep 60"])
         : ("/bin/sh", ["-c", $"echo \"$$;\" > '{file.Path}'; exec sleep 60"]);
 
-    private static async Task<Process> GetProcessAsync(TempFile file)
+    /// <summary>
+    /// Waits until the process has written its ID. Returns <c>null</c> if the command ends before that
+    /// </summary>
+    private static async Task<Process?> GetProcessAsync(TempFile file, Task run)
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         while (true)
@@ -223,6 +232,8 @@ public class CmdRunnerTests
                 if (text.Contains(';'))
                     return Process.GetProcessById(int.Parse(text.Split(';')[0]));
             }
+            if (run.IsCompleted)
+                return null;
             await Task.Delay(20, cts.Token);
         }
     }
