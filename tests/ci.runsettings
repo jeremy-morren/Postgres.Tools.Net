@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Writes the results and code coverage of the tests to artifacts/test-results, for the comments on pull requests -->
+<RunSettings>
+    <RunConfiguration>
+        <ResultsDirectory>../artifacts/test-results</ResultsDirectory>
+    </RunConfiguration>
+    <LoggerRunSettings>
+        <Loggers>
+            <Logger friendlyName="trx">
+                <Configuration>
+                    <!-- Followed by the framework -->
+                    <LogFilePrefix>tests</LogFilePrefix>
+                </Configuration>
+            </Logger>
+        </Loggers>
+    </LoggerRunSettings>
+    <DataCollectionRunSettings>
+        <DataCollectors>
+            <!-- Part of Microsoft.NET.Test.Sdk. It also supports .NET Framework and .NET Core 2.2 -->
+            <DataCollector friendlyName="Code Coverage">
+                <Configuration>
+                    <Format>Cobertura</Format>
+                    <CodeCoverage>
+                        <ModulePaths>
+                            <Include>
+                                <ModulePath>.*[\\/]Postgres\.Tools\.Net\.dll$</ModulePath>
+                            </Include>
+                        </ModulePaths>
+                    </CodeCoverage>
+                </Configuration>
+            </DataCollector>
+        </DataCollectors>
+    </DataCollectionRunSettings>
+</RunSettings>
