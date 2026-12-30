@@ -28,12 +28,14 @@ public class PsqlRestoreOptions
     public bool SingleTransaction { get; set; }
 
     /// <summary>
-    /// PostgreSQL name of the encoding of the script. Defaults to <c>UTF8</c>
+    /// Encoding of the script. Defaults to <see cref="PgEncoding.Utf8"/>
     /// </summary>
     /// <remarks>
-    /// The scripts of <c>pg_dump</c> set their encoding with <c>SET client_encoding</c>, so this isn't required for them
+    /// The scripts of <c>pg_dump</c> set their encoding with <c>SET client_encoding</c>, so this isn't required for them.
+    /// <see cref="PgEncoding.EucTw"/>, <see cref="PgEncoding.EucJis2004"/>, <see cref="PgEncoding.ShiftJis2004"/>, <see cref="PgEncoding.MuleInternal"/>,
+    /// <see cref="PgEncoding.Latin6"/>, <see cref="PgEncoding.Latin8"/>, and <see cref="PgEncoding.Latin10"/> are not supported, because .NET doesn't have them
     /// </remarks>
-    public string Encoding { get; set; } = PsqlEncodings.Utf8Name;
+    public PgEncoding Encoding { get; set; } = PgEncoding.Utf8;
 
     /// <summary>
     /// Variables to set before executing the script (<c>--set</c> option)

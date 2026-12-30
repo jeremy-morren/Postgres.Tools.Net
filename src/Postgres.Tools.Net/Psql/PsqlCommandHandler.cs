@@ -247,7 +247,7 @@ public class PsqlCommandHandler : IPsqlCommandHandler
 
         await ConnectAsync(session, database ?? connection.Database, ct).ConfigureAwait(false);
         // The encoding is a setting of the previous session
-        session.SetEncoding(session.Options.Encoding);
+        session.SetEncoding(session.Options.Encoding.ToPgName());
         session.TransactionEncoding = null;
         session.UpdateConnectionVariables();
     }
