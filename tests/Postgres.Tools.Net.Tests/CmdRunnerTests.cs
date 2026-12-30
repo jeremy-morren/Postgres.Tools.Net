@@ -144,7 +144,7 @@ public class CmdRunnerTests
     [Fact]
     public async Task ShortCommandShouldTimeOut()
     {
-        // PowerShell usually starts within a second, but can take much longer, so that it is stopped before it writes its ID
+        // PowerShell usually starts within a second, but can take much longer, so that it is stopped before or just after it writes its ID
         foreach (var seconds in new[] { 2, 8, 30 })
         {
             using var file = new TempFile();
@@ -218,7 +218,7 @@ public class CmdRunnerTests
         : ("/bin/sh", ["-c", $"echo \"$$;\" > '{file.Path}'; exec sleep 60"]);
 
     /// <summary>
-    /// Waits until the process has written its ID. Returns <c>null</c> if the command ends before that
+    /// Waits until the process has written its ID. Returns <c>null</c> if the command ends before that, or before the process is opened
     /// </summary>
     private static async Task<Process?> GetProcessAsync(TempFile file, Task run)
     {
@@ -230,7 +230,16 @@ public class CmdRunnerTests
                 using var reader = new StreamReader(stream);
                 var text = await reader.ReadToEndAsync(cts.Token);
                 if (text.Contains(';'))
-                    return Process.GetProcessById(int.Parse(text.Split(';')[0]));
+                {
+                    try
+                    {
+                        return Process.GetProcessById(int.Parse(text.Split(';')[0]));
+                    }
+                    catch (ArgumentException)
+                    {
+                        return null; // Not running anymore
+                    }
+                }
             }
             if (run.IsCompleted)
                 return null;
