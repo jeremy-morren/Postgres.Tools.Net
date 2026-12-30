@@ -64,7 +64,7 @@ COPY --from=mcr.microsoft.com/dotnet/runtime:3.1 /usr/lib/x86_64-linux-gnu/libss
 
 WORKDIR /src
 # Restore separately, so that it is cached until a project changes
-COPY *.slnx *.props global.json nuget.config key.snk LICENSE Readme.md THIRD-PARTY-NOTICES.txt ./
+COPY *.slnx *.props global.json key.snk LICENSE README.md THIRD-PARTY-NOTICES.txt ./
 COPY src/Postgres.Tools.Net/*.csproj src/Postgres.Tools.Net/packages.lock.json src/Postgres.Tools.Net/
 COPY tests/*.props tests/
 COPY tests/Postgres.Tools.Net.Tests/*.csproj tests/Postgres.Tools.Net.Tests/

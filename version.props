@@ -3,7 +3,7 @@
     <VersionPrefix>1.0.0</VersionPrefix>
 
     <!-- Remove this for a stable version -->
-    <VersionSuffix Condition="'$(VersionSuffix)' == ''">beta02</VersionSuffix>
+    <VersionSuffix Condition="'$(VersionSuffix)' == ''">beta03</VersionSuffix>
 
     <PackageVersion Condition="'$(VersionSuffix)' == ''">$(VersionPrefix)</PackageVersion>
     <PackageVersion Condition="'$(VersionSuffix)' != ''">$(VersionPrefix)-$(VersionSuffix)</PackageVersion>

@@ -110,7 +110,7 @@ A script could be from an untrusted source, so commands that access files or run
 | `\echo`, `\qecho`, `\warn`, `\print` | `WriteAsync` | Writes to `Output` |
 | `\pset`, `\x`, `\timing`, and others that format output | | Ignored |
 
-To intercept every command in one place, override `ExecuteCommandAsync`, as in the [example](../Readme.md#execute-a-psql-script). Override `ExecuteQueryAsync` and `CopyInAsync` to intercept SQL, or implement `IPsqlCommandHandler` to control everything.
+To intercept every command in one place, override `ExecuteCommandAsync`, as in the [example](../README.md#execute-a-psql-script). Override `ExecuteQueryAsync` and `CopyInAsync` to intercept SQL, or implement `IPsqlCommandHandler` to control everything.
 
 Commands that control how the script is read never reach the handler: `\if`, `\elif`, `\else`, `\endif`, `\set`, `\unset`, `\g`, `\gx`, `\gset`, `\gexec`, `\r`, `\q`, `\restrict` and `\unrestrict`. Neither do commands in the inactive branches of `\if`.
 
