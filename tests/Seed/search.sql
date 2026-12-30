@@ -23,7 +23,9 @@ FROM generate_series(1, 200) i;
 
 CREATE INDEX article_gin ON search.article USING gin (document);
 CREATE INDEX article_gist ON search.article USING gist (document);
-CREATE INDEX article_rum ON search.article USING rum (document extensions.rum_tsvector_ops);
+\if :has_rum
+    CREATE INDEX article_rum ON search.article USING rum (document extensions.rum_tsvector_ops);
+\endif
 CREATE INDEX article_trigram ON search.article USING gin (title extensions.gin_trgm_ops);
 CREATE INDEX article_trigram_gist ON search.article USING gist (body extensions.gist_trgm_ops(siglen = 32));
 CREATE INDEX article_expression ON search.article USING gin (to_tsvector('simple', title || ' ' || body));

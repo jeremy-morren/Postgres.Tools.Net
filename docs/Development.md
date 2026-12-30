@@ -15,11 +15,11 @@ dotnet test
 
 - The tests run on every framework from .NET Core 2.2 to .NET 11, and on Windows, also .NET Framework 4.8. `--framework net10.0` selects one. .NET Framework and .NET Core 2.2 use the `netstandard2.0` build of the library, and .NET Core 3.1 and .NET 5 the `netstandard2.1` build. On Windows, the tests of .NET Core 2.2 run one at a time, because processes inherit open sockets there, which can break the connections of other tests.
 - `-p:NpgsqlVersion=11.0.0` tests another version of Npgsql.
-- `PG_TEST_SERVERS` is a list of the servers, e.g. `localhost:5418`. With one server, or without the extensions, use `--filter "Category!=Seed&Category!=CrossVersion"`.
+- `PG_TEST_SERVERS` is a list of the servers, e.g. `localhost:5418`. With one server, use `--filter "Category!=CrossVersion"`.
 - `PG_REGRESS_DIR` is a directory of scripts to compare with the real `psql`, e.g. `src/test/regress/sql` of PostgreSQL.
-- [CI](../.github/workflows/pull_request.yml) runs the same frameworks on Ubuntu (in the container) and Windows. The seed database is only tested on Ubuntu, because its extensions aren't available for Windows and macOS. macOS runs .NET 6 and later, without PostgreSQL 14, which Homebrew no longer has.
+- [CI](../.github/workflows/pull_request.yml) runs the same frameworks on Ubuntu (in the container) and Windows. macOS runs .NET 6 and later, without PostgreSQL 14, which Homebrew no longer has.
 - Package versions are in [Directory.Packages.props](../Directory.Packages.props), and the output is in `artifacts`.
-- [tests/Seed](../tests/Seed) creates the database for the tests. It uses as many features of PostgreSQL as possible, as well as PostGIS, TimescaleDB, pgvector, and others.
+- [tests/Seed](../tests/Seed) creates the database for the tests. It uses as many features of PostgreSQL as possible, as well as PostGIS, TimescaleDB, pgvector, and others. Extensions that aren't part of PostgreSQL are only used if the server has them: the container has all of them, Windows has pg_partman, and TimescaleDB for PostgreSQL 16 and later, and macOS has none.
 
 ## Releases
 

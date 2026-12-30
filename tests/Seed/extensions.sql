@@ -1,5 +1,4 @@
 CREATE SCHEMA extensions;
-CREATE SCHEMA partman;
 
 -- contrib
 CREATE EXTENSION hstore SCHEMA extensions;
@@ -23,14 +22,29 @@ CREATE EXTENSION lo SCHEMA extensions;
 CREATE EXTENSION postgres_fdw SCHEMA extensions;
 
 -- Others
-CREATE EXTENSION postgis SCHEMA public;
-CREATE EXTENSION postgis_raster SCHEMA public;
-CREATE EXTENSION postgis_topology;
-CREATE EXTENSION timescaledb SCHEMA public;
-CREATE EXTENSION vector SCHEMA extensions;
-CREATE EXTENSION h3 SCHEMA extensions;
-CREATE EXTENSION hll SCHEMA extensions;
-CREATE EXTENSION rum SCHEMA extensions;
-CREATE EXTENSION pg_partman SCHEMA partman;
+\if :has_postgis
+    CREATE EXTENSION postgis SCHEMA public;
+    CREATE EXTENSION postgis_raster SCHEMA public;
+    CREATE EXTENSION postgis_topology;
+\endif
+\if :has_timescaledb
+    CREATE EXTENSION timescaledb SCHEMA public;
+\endif
+\if :has_vector
+    CREATE EXTENSION vector SCHEMA extensions;
+\endif
+\if :has_h3
+    CREATE EXTENSION h3 SCHEMA extensions;
+\endif
+\if :has_hll
+    CREATE EXTENSION hll SCHEMA extensions;
+\endif
+\if :has_rum
+    CREATE EXTENSION rum SCHEMA extensions;
+\endif
+\if :has_partman
+    CREATE SCHEMA partman;
+    CREATE EXTENSION pg_partman SCHEMA partman;
+\endif
 
 SET search_path = public, extensions;

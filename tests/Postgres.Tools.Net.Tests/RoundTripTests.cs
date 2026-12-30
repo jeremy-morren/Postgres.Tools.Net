@@ -66,10 +66,17 @@ public abstract class RoundTripTests
     }
 
     /// <summary>
-    /// Restores a database that uses TimescaleDB, which requires calling these functions
+    /// Restores a database that uses TimescaleDB if it is installed, which requires calling these functions
     /// </summary>
     public static async Task RestoreTimescaleAsync(TestDatabase database, Func<Task> restore)
     {
+        // The same condition as in seed.sql
+        if (!await database.QueryAsync<bool>("SELECT EXISTS (SELECT FROM pg_available_extensions WHERE name = 'timescaledb')"))
+        {
+            await restore();
+            return;
+        }
+
         await database.ExecuteAsync("CREATE EXTENSION timescaledb");
         await database.ExecuteAsync("SELECT timescaledb_pre_restore()");
         await restore();
@@ -168,7 +175,7 @@ public class SeedTests
         static string Normalize(string script) => MetadataRegex.Replace(script, "metadata");
     }
 
-    private static readonly Regex MetadataRegex = new(@"20[2-9][5-9]-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?\+00|(?<=^(exported_)?uuid\t)[\w-]+", RegexOptions.Multiline);
+    private static readonly Regex MetadataRegex = new(@"20(2[5-9]|[3-9]\d)-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?[+-]\d\d(:\d\d)?|(?<=^(exported_)?uuid\t)[\w-]+", RegexOptions.Multiline);
 }
 
 /// <summary>

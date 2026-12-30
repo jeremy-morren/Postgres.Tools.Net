@@ -42,7 +42,7 @@ jobs:
       - run: docker run --rm postgres-tools-net-tests ${{ matrix.args }}
 
   # The same with the servers and tools for Windows, and also .NET Framework.
-  # Except the seed database, because it requires extensions that aren't available for Windows
+  # The seed database only uses the extensions that install-windows.bat installs
   windows:
     name: Windows, ${{ matrix.args }}
     runs-on: windows-latest
@@ -78,11 +78,11 @@ jobs:
           for version in 14 15 16 17 18; do
             tests/docker/start-local-server.sh "/c/Program Files/PostgreSQL/$version/bin" "$RUNNER_TEMP/pg$version" "54$version"
           done
-      - run: dotnet test ${{ matrix.args }} --filter "Category!=Seed"
+      - run: dotnet test ${{ matrix.args }}
         env:
           PG_TEST_SERVERS: localhost:5414,localhost:5415,localhost:5416,localhost:5417,localhost:5418
 
-  # All frameworks that support macOS on ARM. The seed database requires extensions that aren't available here
+  # All frameworks that support macOS on ARM. The seed database only uses the extensions that are part of PostgreSQL
   macos:
     name: macOS
     runs-on: macos-latest
@@ -108,7 +108,7 @@ jobs:
           for version in 15 16 17 18; do
             tests/docker/start-local-server.sh "$(brew --prefix "postgresql@$version")/bin" "$RUNNER_TEMP/pg$version" "54$version"
           done
-      - run: dotnet test --filter "Category!=Seed"
+      - run: dotnet test
         env:
           PG_TEST_SERVERS: localhost:5415,localhost:5416,localhost:5417,localhost:5418
 
