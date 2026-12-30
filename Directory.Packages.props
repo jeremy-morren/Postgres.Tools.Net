@@ -26,8 +26,8 @@
 
     <!-- Tests -->
     <ItemGroup>
-        <!-- Version 8 and later require a paid license for commercial use -->
-        <PackageVersion Include="FluentAssertions" Version="[7.2.2]" />
+        <!-- Free for open-source projects. Commercial use requires a paid license since version 8 -->
+        <PackageVersion Include="FluentAssertions" Version="8.12.1" />
         <PackageVersion Include="FSharp.Core" Version="10.0.100" />
         <PackageVersion Include="Microsoft.CodeCoverage" Version="18.13.0" />
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
