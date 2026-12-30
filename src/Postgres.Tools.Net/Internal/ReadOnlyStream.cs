@@ -14,7 +14,7 @@ internal abstract class ReadOnlyStream : Stream
     public sealed override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
         ReadCoreAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
 
-#if NET
+#if !NETSTANDARD2_0
     public sealed override int Read(Span<byte> buffer) => ReadCore(buffer);
 
     public sealed override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>

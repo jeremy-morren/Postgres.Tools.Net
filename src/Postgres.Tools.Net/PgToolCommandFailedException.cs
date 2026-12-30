@@ -1,11 +1,8 @@
-using JetBrains.Annotations;
-
 namespace Postgres.Tools.Net;
 
 /// <summary>
 /// A PostgreSQL tool returned an error
 /// </summary>
-[PublicAPI]
 public class PgToolCommandFailedException : Exception
 {
     /// <summary>Path of the tool</summary>

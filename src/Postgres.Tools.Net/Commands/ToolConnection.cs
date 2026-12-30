@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Postgres.Tools.Net.Commands;
 
 /// <summary>
@@ -9,8 +7,8 @@ internal sealed class ToolConnection : IDisposable
 {
     private const string ServiceName = "postgres_tools_net";
 
-    private readonly TrustedRootCertificatesFile? _rootCertificates;
-    private readonly string? _serviceFile;
+    private readonly TempFile? _rootCertificates;
+    private readonly TempFile? _serviceFile;
 
     /// <summary>
     /// Environment variables
@@ -22,12 +20,12 @@ internal sealed class ToolConnection : IDisposable
     /// </summary>
     public string DatabaseArg { get; }
 
-    public ToolConnection(ConnectionInfo connection, string database)
+    public ToolConnection(PgConnectionInfo connection, string database)
     {
         _rootCertificates = TrustedRootCertificatesFile.Create(connection.ConnectionString);
         try
         {
-            Environment = CommandHelpers.GetEnvVariables(connection, _rootCertificates?.Path);
+            Environment = connection.GetEnvVariables(_rootCertificates?.Path);
             if (!RequiresServiceFile([connection.UserName, connection.Password, database]))
             {
                 DatabaseArg = CommandHelpers.GetDatabaseArg(database);
@@ -38,13 +36,10 @@ internal sealed class ToolConnection : IDisposable
             ValidateServiceValue("user name", connection.UserName);
             ValidateServiceValue("password", connection.Password);
 
-            _serviceFile = Path.GetTempFileName();
-            File.WriteAllText(
-                _serviceFile,
+            _serviceFile = TempFile.Create(
                 $"[{ServiceName}]\ndbname={database}\nuser={connection.UserName}\n" +
-                (connection.Password != null ? $"password={connection.Password}\n" : ""),
-                new UTF8Encoding(false));
-            Environment["PGSERVICEFILE"] = _serviceFile;
+                (connection.Password != null ? $"password={connection.Password}\n" : ""));
+            Environment["PGSERVICEFILE"] = _serviceFile.Path;
             DatabaseArg = $"service={ServiceName}";
         }
         catch
@@ -75,7 +70,6 @@ internal sealed class ToolConnection : IDisposable
     public void Dispose()
     {
         _rootCertificates?.Dispose();
-        if (_serviceFile != null)
-            File.Delete(_serviceFile);
+        _serviceFile?.Dispose();
     }
 }

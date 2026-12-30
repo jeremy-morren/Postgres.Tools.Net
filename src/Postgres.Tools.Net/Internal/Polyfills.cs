@@ -1,5 +1,4 @@
-#if !NET
-using System.Runtime.CompilerServices;
+#if NETSTANDARD2_0
 
 namespace Postgres.Tools.Net.Internal;
 
@@ -8,15 +7,6 @@ namespace Postgres.Tools.Net.Internal;
 /// </summary>
 internal static class Polyfills
 {
-    extension(ArgumentNullException)
-    {
-        public static void ThrowIfNull(object? argument, [CallerArgumentExpression(nameof(argument))] string? paramName = null)
-        {
-            if (argument is null)
-                throw new ArgumentNullException(paramName);
-        }
-    }
-
     public static Span<T> AsSpan<T>(this T[] array, Range range)
     {
         var (offset, length) = range.GetOffsetAndLength(array.Length);
@@ -37,23 +27,6 @@ internal static class Polyfills
         cancellationToken.ThrowIfCancellationRequested();
         connection.ChangeDatabase(database);
         return Task.CompletedTask;
-    }
-}
-
-/// <summary>
-/// On this framework, classes of Npgsql have <c>DisposeAsync</c>, but not <c>IAsyncDisposable</c>
-/// </summary>
-internal static class NpgsqlDisposeExtensions
-{
-    public static ConfiguredDisposable ConfigureAwait(this NpgsqlConnection value, bool continueOnCapturedContext) =>
-        new(value.DisposeAsync, continueOnCapturedContext);
-
-    public static ConfiguredDisposable ConfigureAwait(this NpgsqlDataReader value, bool continueOnCapturedContext) =>
-        new(value.DisposeAsync, continueOnCapturedContext);
-
-    public readonly struct ConfiguredDisposable(Func<ValueTask> dispose, bool continueOnCapturedContext)
-    {
-        public ConfiguredValueTaskAwaitable DisposeAsync() => dispose().ConfigureAwait(continueOnCapturedContext);
     }
 }
 

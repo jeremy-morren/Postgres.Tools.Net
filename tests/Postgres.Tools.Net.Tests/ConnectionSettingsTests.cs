@@ -27,9 +27,12 @@ public class ConnectionSettingsTests
         {
             path = file.Path;
 
+            File.ReadAllText(path).Should().Contain("-----BEGIN CERTIFICATE-----");
+#if NET
             var certificates = new X509Certificate2Collection();
             certificates.ImportFromPemFile(path);
             certificates.Count.Should().BePositive();
+#endif
 
             var env = GetEnvVariables(connString, path);
             env["PGSSLMODE"].Should().Be(expected);
@@ -88,7 +91,7 @@ public class ConnectionSettingsTests
         var create = () =>
         {
             using var connection = new ToolConnection(
-                new ConnectionInfo("Host=localhost", new Version(18, 0), "localhost", 5432, "postgres", "postgres"), database);
+                new PgConnectionInfo("Host=localhost", new Version(18, 0), "localhost", 5432, "postgres", "postgres"), database);
             return connection.DatabaseArg;
         };
         if (OperatingSystem.IsWindows())
@@ -101,17 +104,16 @@ public class ConnectionSettingsTests
     public async Task OnlyConnectionThatWasOpenedShouldBeClosed()
     {
         await using var connection = new NpgsqlConnection(TestServer.Latest.MasterConnString);
-        await ConnectionInfo.GetAsync(connection, TestToken);
+        await PgConnectionInfo.GetAsync(connection, TestToken);
         connection.State.Should().Be(System.Data.ConnectionState.Closed);
 
         await connection.OpenAsync(TestToken);
-        await ConnectionInfo.GetAsync(connection, TestToken);
+        await PgConnectionInfo.GetAsync(connection, TestToken);
         connection.State.Should().Be(System.Data.ConnectionState.Open);
     }
 
     private static Dictionary<string, string?> GetEnvVariables(string connString, string? trustedRootCertificates = null) =>
-        CommandHelpers.GetEnvVariables(
-            new ConnectionInfo(connString, new Version(18, 0), "localhost", 5432, "postgres", "postgres"), trustedRootCertificates);
+        new PgConnectionInfo(connString, new Version(18, 0), "localhost", 5432, "postgres", "postgres").GetEnvVariables(trustedRootCertificates);
 
     private static CancellationToken TestToken => new CancellationTokenSource(TimeSpan.FromSeconds(60)).Token;
 }

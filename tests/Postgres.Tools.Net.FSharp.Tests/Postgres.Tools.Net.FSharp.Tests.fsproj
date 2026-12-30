@@ -1,9 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-    <!-- Tests that the public API can be used from F#, and on Windows, also from .NET Framework -->
+    <!-- Tests that the public API can be used from F# -->
     <PropertyGroup>
         <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
-        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(LibraryFramework)' == '' and '$(NpgsqlVersion)' == ''">$(TargetFrameworks);net48</TargetFrameworks>
     </PropertyGroup>
 
     <ItemGroup>

@@ -1,11 +1,8 @@
-using JetBrains.Annotations;
-
 namespace Postgres.Tools.Net;
 
 /// <summary>
 /// Postgres backup format
 /// </summary>
-[PublicAPI]
 public enum PgBackupFormat
 {
     /// <summary>
@@ -14,7 +11,7 @@ public enum PgBackupFormat
     Plain,
     
     /// <summary>
-    /// Output a custom-format archive suitable for input into pg_restore.
+    /// Output a custom-format archive suitable for input into <c>pg_restore</c>.
     /// </summary>
     /// <remarks>
     /// Together with the directory output format, this is the most flexible output format in that it allows
@@ -24,19 +21,19 @@ public enum PgBackupFormat
     Custom,
     
     /// <summary>
-    /// Output a directory-format archive suitable for input into pg_restore.
+    /// Output a directory-format archive suitable for input into <c>pg_restore</c>.
     /// </summary>
     /// <remarks>
     /// This will create a directory with one file for each table and large object being dumped,
-    /// plus a so-called Table of Contents file describing the dumped objects in a machine-readable format that pg_restore can read.
+    /// plus a so-called Table of Contents file describing the dumped objects in a machine-readable format that <c>pg_restore</c> can read.
     /// A directory format archive can be manipulated with standard Unix tools;
-    /// for example, files in an uncompressed archive can be compressed with the gzip, lz4, or zstd tools.
-    /// This format is compressed by default using gzip and also supports parallel dumps.
+    /// for example, files in an uncompressed archive can be compressed with the <c>gzip</c>, <c>lz4</c>, or <c>zstd</c> tools.
+    /// This format is compressed by default using <c>gzip</c> and also supports parallel dumps.
     /// </remarks>
     Directory,
     
     /// <summary>
-    /// Output a tar-format archive suitable for input into pg_restore.
+    /// Output a tar-format archive suitable for input into <c>pg_restore</c>.
     /// </summary>
     /// <remarks>
     /// The tar format is compatible with the directory format: extracting a tar-format archive produces a valid directory-format archive.

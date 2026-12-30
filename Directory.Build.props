@@ -27,7 +27,7 @@
 
     <PropertyGroup>
         <Authors>Jeremy Morren</Authors>
-        <PackageReadmeFile>Readme.md</PackageReadmeFile>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
         <!-- Source Link is part of the SDK -->
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <EmbedUntrackedSources>true</EmbedUntrackedSources>

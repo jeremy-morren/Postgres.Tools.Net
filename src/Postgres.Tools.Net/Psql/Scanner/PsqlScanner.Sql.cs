@@ -718,7 +718,7 @@ internal sealed partial class PsqlScanner
     }
 
     /// <summary>
-    /// Does the current input match CREATE [OR REPLACE] {FUNCTION|PROCEDURE}? (<c>psqlscan_is_create_routine</c>)
+    /// Does the current input match <c>CREATE [OR REPLACE] {FUNCTION|PROCEDURE}</c>? (<c>psqlscan_is_create_routine</c>)
     /// </summary>
     private bool IsCreateRoutine() =>
         _initIdents[0] == 'c' &&
@@ -727,7 +727,7 @@ internal sealed partial class PsqlScanner
           (_initIdents[3] == 'f' || _initIdents[3] == 'p')));
 
     /// <summary>
-    /// Does the current input match COPY ... FROM STDIN? (<c>psqlscan_is_copy_from_stdin</c>)
+    /// Does the current input match <c>COPY ... FROM STDIN</c>? (<c>psqlscan_is_copy_from_stdin</c>)
     /// </summary>
     private bool IsCopyFromStdin()
     {
@@ -757,14 +757,14 @@ internal sealed partial class PsqlScanner
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 1. Track whether we are inside BEGIN .. END in a function definition,
+    /// 1. Track whether we are inside <c>BEGIN .. END</c> in a function definition,
     /// so that semicolons contained therein don't terminate the whole statement.
     /// Short of writing a full parser here, the following heuristic should work.
-    /// We track whether the beginning of the statement matches CREATE [OR REPLACE] {FUNCTION|PROCEDURE}.
-    /// If so, count BEGIN and END pairs. We also have to account for CASE ... END.
+    /// We track whether the beginning of the statement matches <c>CREATE [OR REPLACE] {FUNCTION|PROCEDURE}</c>.
+    /// If so, count <c>BEGIN</c> and <c>END</c> pairs. We also have to account for <c>CASE ... END</c>.
     /// </para>
     /// <para>
-    /// 2. Record enough information for <see cref="IsCopyFromStdin"/> to recognize COPY FROM STDIN commands.
+    /// 2. Record enough information for <see cref="IsCopyFromStdin"/> to recognize <c>COPY FROM STDIN</c> commands.
     /// </para>
     /// </remarks>
     private void TrackIdentifier(ReadOnlySpan<byte> identifier)
@@ -808,7 +808,7 @@ internal sealed partial class PsqlScanner
     /// Set up to perform lexing of the given input line (<c>psql_scan_setup</c>)
     /// </summary>
     /// <param name="line">Text to scan. Must not be altered until after <see cref="Finish"/> is called</param>
-    /// <param name="stdStrings">Whether standard_conforming_strings is on</param>
+    /// <param name="stdStrings">Whether <c>standard_conforming_strings</c> is on</param>
     public void Setup(ReadOnlyMemory<byte> line, bool stdStrings)
     {
         /* Mustn't be scanning already */
@@ -870,7 +870,7 @@ internal sealed partial class PsqlScanner
     /// Scans a query again that was sent before, to restore the state for <see cref="CountCopyFromStdin"/>
     /// </summary>
     /// <remarks>
-    /// psql instead does this in <c>ExecQueryAndProcessResults</c>. Variables were already substituted, so aren't here
+    /// <c>psql</c> instead does this in <c>ExecQueryAndProcessResults</c>. Variables were already substituted, so aren't here
     /// </remarks>
     public void Rescan(ByteBuffer query, ByteBuffer queryBuf)
     {
@@ -908,8 +908,8 @@ internal sealed partial class PsqlScanner
     /// Reset lexer scanning state to start conditions (<c>psql_scan_reset</c>)
     /// </summary>
     /// <remarks>
-    /// This is appropriate for executing \r psql commands (or any other time that we discard the
-    /// prior contents of query_buf).  Do not call this between <see cref="Scan"/>
+    /// This is appropriate for executing <c>\r</c> <c>psql</c> commands (or any other time that we discard the
+    /// prior contents of <c>query_buf</c>).  Do not call this between <see cref="Scan"/>
     /// calls that are scanning successive chunks of a single query string;
     /// do call it when preparing to process a new query string.
     /// </remarks>
@@ -926,7 +926,7 @@ internal sealed partial class PsqlScanner
     }
 
     /// <summary>
-    /// Return the number of COPY ... FROM STDIN commands in the input string (<c>psql_scan_count_copy_from_stdin</c>)
+    /// Return the number of <c>COPY ... FROM STDIN</c> commands in the input string (<c>psql_scan_count_copy_from_stdin</c>)
     /// </summary>
     /// <remarks>
     /// This should be called only after we've finished parsing a complete string and are ready to send it to the backend.
@@ -945,7 +945,7 @@ internal sealed partial class PsqlScanner
     }
 
     /// <summary>
-    /// Return true if lexer is currently in an "inside quotes" state (<c>psql_scan_in_quote</c>)
+    /// Return <c>true</c> if lexer is currently in an "inside quotes" state (<c>psql_scan_in_quote</c>)
     /// </summary>
     /// <remarks>
     /// This is pretty grotty but is needed to preserve the old behavior
@@ -954,11 +954,11 @@ internal sealed partial class PsqlScanner
     public bool InQuote => _startState != INITIAL && _startState != xqs;
 
     /// <summary>
-    /// process :'VARIABLE' or :"VARIABLE" (<c>psqlscan_escape_variable</c>)
+    /// process <c>:'VARIABLE'</c> or <c>:"VARIABLE"</c> (<c>psqlscan_escape_variable</c>)
     /// </summary>
     /// <remarks>
     /// If the variable name is found, escape its value using the appropriate
-    /// quoting method and emit the value to output_buf.  (Since the result is
+    /// quoting method and emit the value to <c>output_buf</c>.  (Since the result is
     /// surely quoted, there is never any reason to rescan it.)	If we don't
     /// find the variable or escaping fails, emit the token as-is.
     /// </remarks>
@@ -975,7 +975,7 @@ internal sealed partial class PsqlScanner
     }
 
     /// <summary>
-    /// process :{?VARIABLE} (<c>psqlscan_test_variable</c>)
+    /// process <c>:{?VARIABLE}</c> (<c>psqlscan_test_variable</c>)
     /// </summary>
     private void TestVariable()
     {

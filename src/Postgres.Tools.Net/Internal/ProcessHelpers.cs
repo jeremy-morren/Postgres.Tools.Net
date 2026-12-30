@@ -1,5 +1,6 @@
+using System.ComponentModel;
 using System.Diagnostics;
-#if !NET
+#if NETSTANDARD2_0
 using System.Text;
 #endif
 
@@ -12,7 +13,7 @@ internal static class ProcessHelpers
     /// </summary>
     public static void AddArguments(this ProcessStartInfo psi, IEnumerable<string> args)
     {
-#if NET
+#if !NETSTANDARD2_0
         foreach (var arg in args)
             psi.ArgumentList.Add(arg);
 #else
@@ -34,9 +35,13 @@ internal static class ProcessHelpers
         {
             // Already exited
         }
+        catch (Win32Exception)
+        {
+            // Is exiting
+        }
     }
 
-#if !NET
+#if NETSTANDARD2_0
     /// <summary>
     /// Quotes arguments. All platforms parse them in the same way as Windows programs do
     /// </summary>

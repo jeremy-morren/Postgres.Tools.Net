@@ -178,6 +178,7 @@ internal sealed class FlexPattern
         if (c != '\\')
             return checked((byte)c);
 
+        if (_pos >= _pattern.Length) throw Error("unterminated escape");
         c = _pattern[_pos++];
         switch (c)
         {

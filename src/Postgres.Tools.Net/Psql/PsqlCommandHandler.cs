@@ -1,5 +1,4 @@
 using System.Globalization;
-using JetBrains.Annotations;
 
 namespace Postgres.Tools.Net.Psql;
 
@@ -22,7 +21,6 @@ namespace Postgres.Tools.Net.Psql;
 /// Commands that only change the format of the output (such as <c>\pset</c>) are ignored.
 /// </para>
 /// </remarks>
-[PublicAPI]
 public class PsqlCommandHandler : IPsqlCommandHandler
 {
     /// <summary>
@@ -56,10 +54,10 @@ public class PsqlCommandHandler : IPsqlCommandHandler
     }
 
     /// <summary>
-    /// Whether the statement is one that pg_dump always writes, even if the server is older and doesn't have the setting
+    /// Whether the statement is one that <c>pg_dump</c> always writes, even if the server is older and doesn't have the setting
     /// </summary>
     /// <remarks>
-    /// Without this, a dump that a newer pg_dump created of an older server couldn't be restored to that server
+    /// Without this, a dump that a newer <c>pg_dump</c> created of an older server couldn't be restored to that server
     /// </remarks>
     private static bool IsUnsupportedSetting(PsqlSession session, string statement) =>
         statement == "SET transaction_timeout = 0;" && session.Connection.PostgreSqlVersion.Major < 17;
@@ -87,7 +85,7 @@ public class PsqlCommandHandler : IPsqlCommandHandler
     /// Completes the copy. The server returns errors in the data here
     /// </summary>
     private static async Task FinishAsync(StreamWriter writer) =>
-#if NET
+#if !NETSTANDARD2_0
         await writer.DisposeAsync().ConfigureAwait(false);
 #else
         // There is no asynchronous alternative on this framework
@@ -220,7 +218,7 @@ public class PsqlCommandHandler : IPsqlCommandHandler
     #region Connect
 
     /// <summary>
-    /// \c or \connect -- connect to database using the specified parameters (<c>exec_command_connect</c>)
+    /// <c>\c</c> or <c>\connect</c> -- connect to database using the specified parameters (<c>exec_command_connect</c>)
     /// </summary>
     private async Task ExecuteConnectAsync(PsqlSession session, PsqlBackslashCommand command, CancellationToken ct)
     {
@@ -255,7 +253,7 @@ public class PsqlCommandHandler : IPsqlCommandHandler
     }
 
     /// <summary>
-    /// Read and interpret an argument to the \connect slash command (<c>read_connect_arg</c>)
+    /// Read and interpret an argument to the <c>\connect</c> slash command (<c>read_connect_arg</c>)
     /// </summary>
     private static string? ReadConnectArgument(PsqlBackslashCommand command)
     {
@@ -331,7 +329,7 @@ public class PsqlCommandHandler : IPsqlCommandHandler
     #region Copy
 
     /// <summary>
-    /// Execute a \copy command (<c>do_copy</c>)
+    /// Execute a <c>\copy</c> command (<c>do_copy</c>)
     /// </summary>
     private async Task ExecuteCopyAsync(PsqlSession session, PsqlCopyCommand copy, CancellationToken ct)
     {

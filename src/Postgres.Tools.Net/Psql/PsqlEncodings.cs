@@ -8,7 +8,7 @@ namespace Postgres.Tools.Net.Psql;
 /// Gets .NET encodings for PostgreSQL encodings
 /// </summary>
 /// <remarks>
-/// See https://www.postgresql.org/docs/current/multibyte.html#MULTIBYTE-CHARSET-SUPPORTED
+/// See <see href="https://www.postgresql.org/docs/current/multibyte.html#MULTIBYTE-CHARSET-SUPPORTED">multibyte.html#MULTIBYTE-CHARSET-SUPPORTED</see>
 /// </remarks>
 internal static class PsqlEncodings
 {

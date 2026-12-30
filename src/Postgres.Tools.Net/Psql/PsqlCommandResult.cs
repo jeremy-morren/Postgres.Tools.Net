@@ -1,11 +1,8 @@
-using JetBrains.Annotations;
-
 namespace Postgres.Tools.Net.Psql;
 
 /// <summary>
 /// What to do after a backslash command was executed (<c>backslashResult</c> in PostgreSQL)
 /// </summary>
-[PublicAPI]
 public enum PsqlCommandResult
 {
     /// <summary>The command isn't valid. This is an error</summary>

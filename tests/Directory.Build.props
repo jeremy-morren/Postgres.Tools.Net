@@ -2,20 +2,37 @@
     <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
     <PropertyGroup>
-        <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
-        <!-- Later versions of Npgsql only support this -->
-        <TargetFrameworks Condition="'$(NpgsqlVersion)' != ''">net10.0</TargetFrameworks>
+        <TargetFrameworks>net6.0;net7.0;net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
+        <!-- .NET Framework and .NET Core 2.2 use the netstandard2.0 build of the library, and .NET Core 3.1 and .NET 5 the netstandard2.1 build.
+             .NET 6 is the first that supports macOS on ARM -->
+        <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('OSX'))">netcoreapp2.2;netcoreapp3.1;net5.0;$(TargetFrameworks)</TargetFrameworks>
+        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net48;$(TargetFrameworks)</TargetFrameworks>
+        <!-- Later versions of Npgsql don't support all of them -->
+        <TargetFrameworks Condition="'$(NpgsqlVersion)' != ''">net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
+        <TargetFrameworks Condition="'$(NpgsqlVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(NpgsqlVersion)', '11.0'))">net10.0;net11.0</TargetFrameworks>
+        <CheckEolTargetFramework>false</CheckEolTargetFramework>
+        <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
         <IsPackable>false</IsPackable>
         <IsTestProject>true</IsTestProject>
         <!-- With other versions of Npgsql, the packages aren't the same -->
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
     </PropertyGroup>
 
+    <!-- Vulnerabilities of the .NET Core 2.2 runtime, which only the tests use -->
     <ItemGroup>
-        <!-- Set LibraryFramework to netstandard2.0 or net6.0 to test that build of the library -->
-        <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Postgres.Tools.Net/Postgres.Tools.Net.csproj">
-            <SetTargetFramework Condition="'$(LibraryFramework)' != ''">TargetFramework=$(LibraryFramework)</SetTargetFramework>
-        </ProjectReference>
+        <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-2xjx-v99w-gqf3" />
+        <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-6px8-22w5-w334" />
+        <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-x5qj-9vmx-7g6g" />
+    </ItemGroup>
+
+    <!-- On Windows, .NET Core 2.2 lets child processes inherit open sockets, which can break the connections of tests running at the same time.
+         See also TestServer and SocketHelpers -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'netcoreapp2.2' and $([MSBuild]::IsOSPlatform('Windows'))">
+        <AssemblyAttribute Include="Xunit.CollectionBehaviorAttribute" DisableTestParallelization="true" DisableTestParallelization_IsLiteral="true" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Postgres.Tools.Net/Postgres.Tools.Net.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -26,26 +43,9 @@
         <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     </ItemGroup>
 
-    <!-- That build requires the same build of Npgsql, and its dependencies. NuGet selects those for the framework of the tests -->
-    <ItemGroup Condition="'$(LibraryFramework)' == 'netstandard2.0'">
-        <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
-        <PackageReference Include="Microsoft.Bcl.HashCode" />
-    </ItemGroup>
-    <Target Name="UseNetStandardNpgsql" AfterTargets="ResolvePackageAssets" Condition="'$(LibraryFramework)' == 'netstandard2.0'">
-        <ItemGroup>
-            <_CompileNpgsql Include="@(ResolvedCompileFileDefinitions)" Condition="'%(Filename)' == 'Npgsql'" />
-            <_RuntimeNpgsql Include="@(RuntimeCopyLocalItems)" Condition="'%(Filename)' == 'Npgsql'" />
-            <ResolvedCompileFileDefinitions Remove="@(_CompileNpgsql)" />
-            <RuntimeCopyLocalItems Remove="@(_RuntimeNpgsql)" />
-            <ResolvedCompileFileDefinitions Include="@(_CompileNpgsql->'%(RootDir)%(Directory)../netstandard2.0/%(Filename)%(Extension)')" />
-            <ResolvedCompileFileDefinitions Condition="'%(Filename)' == 'Npgsql'">
-                <HintPath>%(FullPath)</HintPath>
-            </ResolvedCompileFileDefinitions>
-            <RuntimeCopyLocalItems Include="@(_RuntimeNpgsql->'%(RootDir)%(Directory)../netstandard2.0/%(Filename)%(Extension)')" />
-        </ItemGroup>
-    </Target>
-
     <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+        <!-- Internal in the library -->
+        <Using Include="Polyfills" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))" />
         <Using Include="FluentAssertions" />
         <Using Include="Npgsql" />
         <Using Include="Xunit" />

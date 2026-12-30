@@ -1,4 +1,3 @@
-using JetBrains.Annotations;
 using Postgres.Tools.Net.Commands;
 
 namespace Postgres.Tools.Net;
@@ -7,9 +6,8 @@ namespace Postgres.Tools.Net;
 /// Options for <c>pg_dump</c> tool
 /// </summary>
 /// <remarks>
-/// See https://www.postgresql.org/docs/current/app-pgdump.html
+/// See <see href="https://www.postgresql.org/docs/current/app-pgdump.html">app-pgdump.html</see>
 /// </remarks>
-[PublicAPI]
 public class PgBackupOptions
 {
     /// <summary>
@@ -18,13 +16,11 @@ public class PgBackupOptions
     /// <remarks>
     /// If it has multiple versions, then <see cref="ToolSelection"/> specifies which is used
     /// </remarks>
-    [NotToolOption]
     public string? InstallLocation { get; set; }
 
     /// <summary>
     /// Which version of <c>pg_dump</c> to use. By default, it must be the same major version as the server
     /// </summary>
-    [NotToolOption]
     public PgToolSelection ToolSelection { get; set; }
 
     /// <summary>
@@ -38,25 +34,25 @@ public class PgBackupOptions
     public PgBackupFormat? Format { get; set; }
     
     /// <summary>
-    /// Compression method and/or compression level for compressed formats (<c>--compress</c> option). Format: <c>level</c> or <c>method:[detail]</c>
+    /// Compression method and/or compression level for compressed formats (<c>--compress</c> option). Format: <c>level</c> or <c>method[:detail]</c>
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Specify the compression method and/or the compression level to use. The compression method can be set to <c>gzip</c>, <c>lz4</c>, <c>zstd</c>, or none for no compression.
+    /// Specify the compression method and/or the compression level to use. The compression method can be set to <c>gzip</c>, <c>lz4</c>, <c>zstd</c>, or <c>none</c> for no compression.
     /// A compression detail string can optionally be specified. If the detail string is an integer, it specifies the compression level.
     /// Otherwise, it should be a comma-separated list of items, each of the form <c>keyword</c> or <c>keyword=value</c>.
     /// Currently, the supported keywords are <c>level</c> and <c>long</c>.
     /// </para>
     /// <para>
-    /// If no compression level is specified (<see cref="string.Empty"/>), the default compression level will be used.
+    /// If no compression level is specified (<see langword="null" /> or <see cref="string.Empty"/>), the default compression level will be used.
     /// If only a level is specified without mentioning an algorithm,
-    ///<c>gzip</c> compression will be used if the level is greater than <c>0</c>, and no compression will be used if the level is <c>0</c>.
+    /// <c>gzip</c> compression will be used if the level is greater than <c>0</c>, and no compression will be used if the level is <c>0</c>.
     /// </para>
     /// <para>
     /// For the custom and directory archive formats, this specifies compression of individual table-data segments,
-    /// and the default is to compress using gzip at a moderate level.
+    /// and the default is to compress using <c>gzip</c> at a moderate level.
     /// For <see cref="PgBackupFormat.Plain"/> output, setting a nonzero compression level causes the entire output file to be compressed,
-    /// as though it had been fed through <c>gzip</c>, <c>lz4</c>, <c>zstd</c>; but the default is not to compress.
+    /// as though it had been fed through <c>gzip</c>, <c>lz4</c>, or <c>zstd</c>; but the default is not to compress.
     /// With <c>zstd</c> compression, long mode may improve the compression ratio, at the cost of increased memory use.
     /// </para>
     /// <para>
@@ -66,10 +62,10 @@ public class PgBackupOptions
     public string? Compression { get; set; }
     
     /// <summary>
-    /// Dump only the data, not the schema (<c>--data-only</c> switch)
+    /// Dump only the data, not the schema or statistics (<c>--data-only</c> switch)
     /// </summary>
     /// <remarks>
-    /// Dump only the data, not the schema (data definitions). Table data, large objects, and sequence values are dumped.
+    /// Dump only the data, not the schema (data definitions) or statistics. Table data, large objects, and sequence values are dumped.
     /// </remarks>
     public bool DataOnly { get; set; }
 
@@ -85,6 +81,9 @@ public class PgBackupOptions
     /// <summary>
     /// Include large objects in dump (<c>--blobs</c> switch)
     /// </summary>
+    /// <remarks>
+    /// This is the default, unless the dump is limited to some schemas or tables, or doesn't include data
+    /// </remarks>
     public bool IncludeBlobs { get; set; }
     
     /// <summary>
@@ -97,7 +96,7 @@ public class PgBackupOptions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Output commands to DROP all the dumped database objects prior to outputting the commands for creating them.
+    /// Output commands to <c>DROP</c> all the dumped database objects prior to outputting the commands for creating them.
     /// This option is useful when the restore is to overwrite an existing database.
     /// If any of the objects do not exist in the destination database, ignorable error messages will be reported during restore,
     /// unless <see cref="UseIfExists"/> is <c>true</c>.
@@ -121,7 +120,7 @@ public class PgBackupOptions
     /// <para>
     /// With <see cref="Create"/>, the output also includes the database's comment if any,
     /// and any configuration variable settings that are specific to this database, that is, any
-    /// ALTER DATABASE ... SET ... and ALTER ROLE ... IN DATABASE ... SET ... commands that mention this database.
+    /// <c>ALTER DATABASE ... SET ...</c> and <c>ALTER ROLE ... IN DATABASE ... SET ...</c> commands that mention this database.
     /// Access privileges for the database itself are also dumped, unless <see cref="NoPrivileges"/> is specified.
     /// </para>
     /// <para>
@@ -140,7 +139,7 @@ public class PgBackupOptions
     /// Only dump these schemas (<c>--schema</c> option)
     /// </summary>
     /// <remarks>
-    /// Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS
+    /// Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>
     /// </remarks>
     public IReadOnlyList<string> Schemas { get; set; } = [];
     
@@ -148,25 +147,28 @@ public class PgBackupOptions
     /// Do NOT dump these schemas (<c>--exclude-schema</c> option)
     /// </summary>
     /// <remarks>
-    /// Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS
+    /// Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>
     /// </remarks>
     public IReadOnlyList<string> ExcludeSchemas { get; set; } = [];
     
     /// <summary>
     /// Skip restoration of object ownership in plain-text format (<c>--no-owner</c> switch)
     /// </summary>
+    /// <remarks>
+    /// Only for plain-text dumps. For other formats, use the same option of <see cref="PgRestoreOptions"/>
+    /// </remarks>
     public bool NoOwner { get; set; }
     
     /// <summary>
-    /// Dump only the schema, no data (<c>--schema-only</c> switch)
+    /// Dump only the schema, no data or statistics (<c>--schema-only</c> switch)
     /// </summary>
     public bool SchemaOnly { get; set; }
     
     /// <summary>
-    /// Only dump these tables, views, sequences, and foreign tables (<c>--table</c> option)
+    /// Only dump these tables, views, materialized views, sequences, and foreign tables (<c>--table</c> option)
     /// </summary>
     /// <remarks>
-    /// Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS
+    /// Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>
     /// </remarks>
     public IReadOnlyList<string> Tables { get; set; } = [];
     
@@ -174,18 +176,21 @@ public class PgBackupOptions
     /// Do NOT dump these tables (<c>--exclude-table</c> option)
     /// </summary>
     /// <remarks>
-    /// Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS
+    /// Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>
     /// </remarks>
     public IReadOnlyList<string> ExcludeTables { get; set; } = [];
     
     /// <summary>
-    /// Do not dump privileges (grant/revoke) (<c>--no-privileges</c> switch)
+    /// Do not dump privileges (<c>GRANT</c>/<c>REVOKE</c>) (<c>--no-privileges</c> switch)
     /// </summary>
     public bool NoPrivileges { get; set; }
     
     /// <summary>
     /// Use this many parallel jobs to dump (<c>--jobs</c> option)
     /// </summary>
+    /// <remarks>
+    /// Requires <see cref="PgBackupFormat.Directory"/>
+    /// </remarks>
     public int? Jobs { get; set; }
     
     /// <summary>
@@ -211,8 +216,11 @@ public class PgBackupOptions
     public bool ColumnInserts { get; set; }
     
     /// <summary>
-    /// use <c>IF EXISTS</c> when dropping objects (<c>--if-exists</c> switch)
+    /// Use <c>IF EXISTS</c> when dropping objects (<c>--if-exists</c> switch)
     /// </summary>
+    /// <remarks>
+    /// Requires <see cref="Clean"/>
+    /// </remarks>
     public bool UseIfExists { get; set; }
     
     /// <summary>
@@ -237,7 +245,7 @@ public class PgBackupOptions
     /// Do NOT dump these extensions (<c>--exclude-extension</c> option)
     /// </summary>
     /// <remarks>
-    /// Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS.
+    /// Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>.
     /// Requires <c>pg_dump</c> 17 or later
     /// </remarks>
     public IReadOnlyList<string> ExcludeExtensions { get; set; } = [];
@@ -246,7 +254,7 @@ public class PgBackupOptions
     /// Do NOT dump these tables (<c>--exclude-table-and-children</c> option)
     /// </summary>
     /// <remarks>
-    /// Also includes the partitions and child tables of the tables. Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS.
+    /// Also includes the partitions and child tables of the tables. Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>.
     /// Requires <c>pg_dump</c> 16 or later
     /// </remarks>
     public IReadOnlyList<string> ExcludeTablesAndChildren { get; set; } = [];
@@ -255,7 +263,7 @@ public class PgBackupOptions
     /// Do NOT dump the data of these tables, only their schema (<c>--exclude-table-data</c> option)
     /// </summary>
     /// <remarks>
-    /// Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS
+    /// Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>
     /// </remarks>
     public IReadOnlyList<string> ExcludeTableData { get; set; } = [];
 
@@ -263,7 +271,7 @@ public class PgBackupOptions
     /// Do NOT dump the data of these tables, only their schema (<c>--exclude-table-data-and-children</c> option)
     /// </summary>
     /// <remarks>
-    /// Also includes the partitions and child tables of the tables. Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS.
+    /// Also includes the partitions and child tables of the tables. Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>.
     /// Requires <c>pg_dump</c> 16 or later
     /// </remarks>
     public IReadOnlyList<string> ExcludeTableDataAndChildren { get; set; } = [];
@@ -272,20 +280,23 @@ public class PgBackupOptions
     /// Only dump these extensions (<c>--extension</c> option)
     /// </summary>
     /// <remarks>
-    /// Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS
+    /// Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>
     /// </remarks>
     public IReadOnlyList<string> Extensions { get; set; } = [];
 
     /// <summary>
     /// Value of <c>extra_float_digits</c> for the dump, instead of the maximum precision (<c>--extra-float-digits</c> option)
     /// </summary>
+    /// <remarks>
+    /// Should not be used for backups, because values can lose precision
+    /// </remarks>
     public int? ExtraFloatDigits { get; set; }
 
     /// <summary>
     /// Dump the data of foreign tables on these foreign servers (<c>--include-foreign-data</c> option)
     /// </summary>
     /// <remarks>
-    /// Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS
+    /// Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>
     /// </remarks>
     public IReadOnlyList<string> IncludeForeignData { get; set; } = [];
 
@@ -374,7 +385,8 @@ public class PgBackupOptions
     /// How to write files safely to disk (<c>--sync-method</c> option)
     /// </summary>
     /// <remarks>
-    /// Requires <c>pg_dump</c> 17 or later
+    /// Requires <c>pg_dump</c> 17 or later.
+    /// Only makes a difference for <see cref="PgBackupFormat.Directory"/>
     /// </remarks>
     public PgSyncMethod? SyncMethod { get; set; }
 
@@ -382,7 +394,7 @@ public class PgBackupOptions
     /// Only dump these tables (<c>--table-and-children</c> option)
     /// </summary>
     /// <remarks>
-    /// Also includes the partitions and child tables of the tables. Each can be a pattern, see https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS.
+    /// Also includes the partitions and child tables of the tables. Each can be a pattern, see <see href="https://www.postgresql.org/docs/current/app-psql.html#APP-PSQL-PATTERNS">app-psql.html#APP-PSQL-PATTERNS</see>.
     /// Requires <c>pg_dump</c> 16 or later
     /// </remarks>
     public IReadOnlyList<string> TablesAndChildren { get; set; } = [];
@@ -391,7 +403,8 @@ public class PgBackupOptions
     /// Enable row security, so that only the content that the user has access to is dumped (<c>--enable-row-security</c> switch)
     /// </summary>
     /// <remarks>
-    /// By default, row security is turned off, and it fails if the user cannot bypass it
+    /// By default, row security is turned off, and it fails if the user cannot bypass it.
+    /// Also use <see cref="Inserts"/>, because <c>COPY FROM</c> does not support row security when restoring
     /// </remarks>
     public bool EnableRowSecurity { get; set; }
 
@@ -446,7 +459,8 @@ public class PgBackupOptions
     /// Do not dump statistics (<c>--no-statistics</c> switch)
     /// </summary>
     /// <remarks>
-    /// Requires <c>pg_dump</c> 18 or later
+    /// Requires <c>pg_dump</c> 18 or later.
+    /// This is the default
     /// </remarks>
     public bool NoStatistics { get; set; }
 
@@ -459,13 +473,17 @@ public class PgBackupOptions
     /// Do not dump table access methods, so that the default is used (<c>--no-table-access-method</c> switch)
     /// </summary>
     /// <remarks>
-    /// Requires <c>pg_dump</c> 15 or later
+    /// Requires <c>pg_dump</c> 15 or later.
+    /// Only for plain-text dumps. For other formats, use the same option of <see cref="PgRestoreOptions"/>
     /// </remarks>
     public bool NoTableAccessMethod { get; set; }
 
     /// <summary>
     /// Do not dump tablespaces, so that the default is used (<c>--no-tablespaces</c> switch)
     /// </summary>
+    /// <remarks>
+    /// Only for plain-text dumps. For other formats, use the same option of <see cref="PgRestoreOptions"/>
+    /// </remarks>
     public bool NoTablespaces { get; set; }
 
     /// <summary>
@@ -473,6 +491,7 @@ public class PgBackupOptions
     /// </summary>
     /// <remarks>
     /// Only useful if the output must be the same each time. It must only have letters and digits.
+    /// Not recommended for other purposes, because a malicious server that knows the key could add commands that <c>psql</c> then executes.
     /// Requires <see cref="PgBackupFormat.Plain"/> or <see cref="PgBackupFormat.Tar"/>
     /// </remarks>
     public string? RestrictKey { get; set; }
@@ -508,7 +527,7 @@ public class PgBackupOptions
     public bool StatisticsOnly { get; set; }
 
     /// <summary>
-    /// Fail if a name or pattern does not match anything (<c>--strict-names</c> switch)
+    /// Fail if one of <see cref="Extensions"/>, <see cref="Schemas"/> or <see cref="Tables"/> does not match anything (<c>--strict-names</c> switch)
     /// </summary>
     public bool StrictNames { get; set; }
 
@@ -516,4 +535,85 @@ public class PgBackupOptions
     /// Use <c>SET SESSION AUTHORIZATION</c> commands instead of <c>ALTER OWNER</c> to set ownership (<c>--use-set-session-authorization</c> switch)
     /// </summary>
     public bool UseSetSessionAuthorization { get; set; }
+
+    #region Get args
+
+    /// <summary>
+    /// Gets the arguments of <c>pg_dump</c> for the options that are set
+    /// </summary>
+    internal IEnumerable<string> GetArgs() =>
+        ArgMap.SelectMany(a => CommandHelpers.GetArgs(a.Key, a.Value(this)));
+
+    /// <summary>
+    /// The options of <c>pg_dump</c>, and where to get their values
+    /// </summary>
+    internal static readonly Dictionary<string, Func<PgBackupOptions, object?>> ArgMap = new()
+    {
+        { "--file", o => o.FileName },
+        { "--format", o => o.Format },
+        { "--jobs", o => o.Jobs },
+        { "--compress", o => o.Compression },
+        { "--data-only", o => o.DataOnly },
+        { "--disable-triggers", o => o.DisableTriggers },
+        { "--blobs", o => o.IncludeBlobs },
+        { "--no-blobs", o => o.ExcludeBlobs },
+        { "--clean", o => o.Clean },
+        { "--create", o => o.Create },
+        { "--encoding", o => o.Encoding },
+        { "--schema", o => o.Schemas },
+        { "--exclude-schema", o => o.ExcludeSchemas },
+        { "--no-owner", o => o.NoOwner },
+        { "--schema-only", o => o.SchemaOnly },
+        { "--table", o => o.Tables },
+        { "--exclude-table", o => o.ExcludeTables },
+        { "--no-privileges", o => o.NoPrivileges },
+        { "--inserts", o => o.Inserts },
+        { "--column-inserts", o => o.ColumnInserts },
+        { "--if-exists", o => o.UseIfExists },
+        { "--verbose", o => o.Verbose },
+        { "--binary-upgrade", o => o.BinaryUpgrade },
+        { "--disable-dollar-quoting", o => o.DisableDollarQuoting },
+        { "--exclude-extension", o => o.ExcludeExtensions },
+        { "--exclude-table-and-children", o => o.ExcludeTablesAndChildren },
+        { "--exclude-table-data", o => o.ExcludeTableData },
+        { "--exclude-table-data-and-children", o => o.ExcludeTableDataAndChildren },
+        { "--extension", o => o.Extensions },
+        { "--extra-float-digits", o => o.ExtraFloatDigits },
+        { "--include-foreign-data", o => o.IncludeForeignData },
+        { "--load-via-partition-root", o => o.LoadViaPartitionRoot },
+        { "--lock-wait-timeout", o => o.LockWaitTimeout },
+        { "--no-sync", o => o.NoSync },
+        { "--no-toast-compression", o => o.NoToastCompression },
+        { "--no-unlogged-table-data", o => o.NoUnloggedTableData },
+        { "--on-conflict-do-nothing", o => o.OnConflictDoNothing },
+        { "--quote-all-identifiers", o => o.QuoteAllIdentifiers },
+        { "--rows-per-insert", o => o.RowsPerInsert },
+        { "--sequence-data", o => o.SequenceData },
+        { "--serializable-deferrable", o => o.SerializableDeferrable },
+        { "--snapshot", o => o.Snapshot },
+        { "--superuser", o => o.Superuser },
+        { "--sync-method", o => o.SyncMethod },
+        { "--table-and-children", o => o.TablesAndChildren },
+        { "--enable-row-security", o => o.EnableRowSecurity },
+        { "--filter", o => o.Filter },
+        { "--no-comments", o => o.NoComments },
+        { "--no-data", o => o.NoData },
+        { "--no-policies", o => o.NoPolicies },
+        { "--no-publications", o => o.NoPublications },
+        { "--no-schema", o => o.NoSchema },
+        { "--no-security-labels", o => o.NoSecurityLabels },
+        { "--no-statistics", o => o.NoStatistics },
+        { "--no-subscriptions", o => o.NoSubscriptions },
+        { "--no-table-access-method", o => o.NoTableAccessMethod },
+        { "--no-tablespaces", o => o.NoTablespaces },
+        { "--restrict-key", o => o.RestrictKey },
+        { "--role", o => o.Role },
+        { "--section", o => o.Sections },
+        { "--statistics", o => o.Statistics },
+        { "--statistics-only", o => o.StatisticsOnly },
+        { "--strict-names", o => o.StrictNames },
+        { "--use-set-session-authorization", o => o.UseSetSessionAuthorization },
+    };
+
+    #endregion
 }

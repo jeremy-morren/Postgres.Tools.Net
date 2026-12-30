@@ -1,4 +1,3 @@
-using JetBrains.Annotations;
 using Postgres.Tools.Net.Commands;
 
 namespace Postgres.Tools.Net;
@@ -7,9 +6,8 @@ namespace Postgres.Tools.Net;
 /// Options for <c>pg_restore</c> tool
 /// </summary>
 /// <remarks>
-/// See https://www.postgresql.org/docs/current/app-pgrestore.html
+/// See <see href="https://www.postgresql.org/docs/current/app-pgrestore.html">app-pgrestore.html</see>
 /// </remarks>
-[PublicAPI]
 public class PgRestoreOptions
 {
     /// <summary>
@@ -18,13 +16,11 @@ public class PgRestoreOptions
     /// <remarks>
     /// If it has multiple versions, then <see cref="ToolSelection"/> specifies which is used
     /// </remarks>
-    [NotToolOption]
     public string? InstallLocation { get; set; }
 
     /// <summary>
     /// Which version of <c>pg_restore</c> to use. By default, it must be the same major version as the server
     /// </summary>
-    [NotToolOption]
     public PgToolSelection ToolSelection { get; set; }
 
     /// <summary>
@@ -33,15 +29,15 @@ public class PgRestoreOptions
     public string? Database { get; set; }
     
     /// <summary>
-    /// backup file format (should be determined automatically) (<c>--format</c> option)
+    /// Backup file format (should be determined automatically) (<c>--format</c> option)
     /// </summary>
     public PgBackupFormat? Format { get; set; }
     
     /// <summary>
-    /// Restore only the data, not the schema (<c>--data-only</c> switch)
+    /// Restore only the data, not the schema or statistics (<c>--data-only</c> switch)
     /// </summary>
     /// <remarks>
-    /// Restore only the data, not the schema (data definitions).
+    /// Restore only the data, not the schema (data definitions) or statistics.
     /// Table data, large objects, and sequence values are restored, if present in the archive.
     /// </remarks>
     public bool DataOnly { get; set; }
@@ -65,7 +61,7 @@ public class PgRestoreOptions
     public bool Clean { get; set; }
     
     /// <summary>
-    /// use <c>IF EXISTS</c> when dropping objects (<c>--if-exists</c> switch)
+    /// Use <c>IF EXISTS</c> when dropping objects (<c>--if-exists</c> switch)
     /// </summary>
     /// <remarks>
     /// Use <c>DROP ... IF EXISTS</c> commands to drop objects if <see cref="Clean"/> is specified.
@@ -83,13 +79,13 @@ public class PgRestoreOptions
     /// If <see cref="Clean"/> is also specified, drop and recreate the target database before connecting to it.
     /// </para>
     /// <para>
-    /// With <see cref="Create"/>, pg_restore also restores the database's comment if any, and any configuration variable settings that are specific to this database, that is,
-    /// any ALTER DATABASE ... SET ... and ALTER ROLE ... IN DATABASE ... SET ... commands that mention this database.
+    /// With <see cref="Create"/>, <c>pg_restore</c> also restores the database's comment if any, and any configuration variable settings that are specific to this database, that is,
+    /// any <c>ALTER DATABASE ... SET ...</c> and <c>ALTER ROLE ... IN DATABASE ... SET ...</c> commands that mention this database.
     /// Access privileges for the database itself are also restored, unless <see cref="NoPrivileges"/> is specified.
     /// </para>
     /// <para>
     /// When this option is used, the database in <see cref="Database"/> is used only to issue the initial
-    /// DROP DATABASE and CREATE DATABASE commands. All data is restored into the database name that appears in the archive.
+    /// <c>DROP DATABASE</c> and <c>CREATE DATABASE</c> commands. All data is restored into the database name that appears in the archive.
     /// </para>
     /// </remarks>
     public bool Create { get; set; }
@@ -119,7 +115,7 @@ public class PgRestoreOptions
     public IReadOnlyList<string> ExcludeSchemas { get; set; } = [];
     
     /// <summary>
-    /// Only restore these tables, views, sequences, and foreign tables (<c>--table</c> option)
+    /// Only restore these tables, views, materialized views, sequences, and foreign tables (<c>--table</c> option)
     /// </summary>
     /// <remarks>
     /// Doesn't include objects that belong to them, such as indexes
@@ -145,18 +141,25 @@ public class PgRestoreOptions
     public bool NoOwner { get; set; }
     
     /// <summary>
-    /// Skip restoration of access privileges (grant/revoke) (<c>--no-privileges</c> switch)
+    /// Skip restoration of access privileges (<c>GRANT</c>/<c>REVOKE</c>) (<c>--no-privileges</c> switch)
     /// </summary>
     public bool NoPrivileges { get; set; }
     
     /// <summary>
     /// Restore as a single transaction (<c>--single-transaction</c> switch)
     /// </summary>
+    /// <remarks>
+    /// Implies <see cref="ExitOnError"/>
+    /// </remarks>
     public bool SingleTransaction { get; set; }
     
     /// <summary>
     /// Use this many parallel jobs to restore (<c>--jobs</c> option)
     /// </summary>
+    /// <remarks>
+    /// Requires <see cref="PgBackupFormat.Custom"/> or <see cref="PgBackupFormat.Directory"/>, and a file or directory rather than a stream.
+    /// Cannot be used with <see cref="SingleTransaction"/>
+    /// </remarks>
     public int? Jobs { get; set; }
     
     /// <summary>
@@ -188,7 +191,7 @@ public class PgRestoreOptions
     public bool NoDataForFailedTables { get; set; }
 
     /// <summary>
-    /// Restore only the schema, not the data (<c>--schema-only</c> switch)
+    /// Restore only the schema, not the data or statistics (<c>--schema-only</c> switch)
     /// </summary>
     public bool SchemaOnly { get; set; }
 
@@ -215,10 +218,12 @@ public class PgRestoreOptions
     public string? UseList { get; set; }
 
     /// <summary>
-    /// Enable row security, so that only the content that the user has access to is restored (<c>--enable-row-security</c> switch)
+    /// Enable row security while restoring data (<c>--enable-row-security</c> switch)
     /// </summary>
     /// <remarks>
-    /// By default, row security is turned off, and it fails if the user cannot bypass it
+    /// By default, row security is turned off, and it fails if the user cannot bypass it.
+    /// The backup must use <see cref="PgBackupOptions.Inserts"/>, because <c>COPY FROM</c> does not support row security.
+    /// The restore fails if the policies do not allow the user to insert a row
     /// </remarks>
     public bool EnableRowSecurity { get; set; }
 
@@ -300,6 +305,7 @@ public class PgRestoreOptions
     /// </summary>
     /// <remarks>
     /// Only useful if the output must be the same each time. It must only have letters and digits.
+    /// Not recommended for other purposes, because a malicious server that knows the key could add commands that <c>psql</c> then executes.
     /// Requires <see cref="FileName"/>
     /// </remarks>
     public string? RestrictKey { get; set; }
@@ -322,7 +328,8 @@ public class PgRestoreOptions
     /// </summary>
     /// <remarks>
     /// The backup must include them, see <see cref="PgBackupOptions.Statistics"/>.
-    /// Requires <c>pg_restore</c> 18 or later
+    /// Requires <c>pg_restore</c> 18 or later.
+    /// This is the default
     /// </remarks>
     public bool Statistics { get; set; }
 
@@ -335,7 +342,7 @@ public class PgRestoreOptions
     public bool StatisticsOnly { get; set; }
 
     /// <summary>
-    /// Fail if a name or pattern does not match anything (<c>--strict-names</c> switch)
+    /// Fail if one of <see cref="Schemas"/> or <see cref="Tables"/> does not match anything (<c>--strict-names</c> switch)
     /// </summary>
     public bool StrictNames { get; set; }
 
@@ -343,4 +350,66 @@ public class PgRestoreOptions
     /// Use <c>SET SESSION AUTHORIZATION</c> commands instead of <c>ALTER OWNER</c> to set ownership (<c>--use-set-session-authorization</c> switch)
     /// </summary>
     public bool UseSetSessionAuthorization { get; set; }
+
+    #region Get args
+
+    /// <summary>
+    /// Gets the arguments of <c>pg_restore</c> for the options that are set
+    /// </summary>
+    internal IEnumerable<string> GetArgs() =>
+        ArgMap.SelectMany(a => CommandHelpers.GetArgs(a.Key, a.Value(this)));
+
+    /// <summary>
+    /// The options of <c>pg_restore</c>, and where to get their values
+    /// </summary>
+    internal static readonly Dictionary<string, Func<PgRestoreOptions, object?>> ArgMap = new()
+    {
+        { "--dbname", o => o.Database },
+        { "--format", o => o.Format },
+        { "--data-only", o => o.DataOnly },
+        { "--disable-triggers", o => o.DisableTriggers },
+        { "--clean", o => o.Clean },
+        { "--create", o => o.Create },
+        { "--if-exists", o => o.IfExists },
+        { "--exit-on-error", o => o.ExitOnError },
+        { "--index", o => o.Indexes },
+        { "--schema", o => o.Schemas },
+        { "--exclude-schema", o => o.ExcludeSchemas },
+        { "--table", o => o.Tables },
+        { "--trigger", o => o.Triggers },
+        { "--function", o => o.Functions },
+        { "--no-owner", o => o.NoOwner },
+        { "--no-privileges", o => o.NoPrivileges },
+        { "--single-transaction", o => o.SingleTransaction },
+        { "--jobs", o => o.Jobs },
+        { "--verbose", o => o.Verbose },
+        { "--file", o => o.FileName },
+        { "--list", o => o.List },
+        { "--no-data-for-failed-tables", o => o.NoDataForFailedTables },
+        { "--schema-only", o => o.SchemaOnly },
+        { "--superuser", o => o.Superuser },
+        { "--transaction-size", o => o.TransactionSize },
+        { "--use-list", o => o.UseList },
+        { "--enable-row-security", o => o.EnableRowSecurity },
+        { "--filter", o => o.Filter },
+        { "--no-comments", o => o.NoComments },
+        { "--no-data", o => o.NoData },
+        { "--no-policies", o => o.NoPolicies },
+        { "--no-publications", o => o.NoPublications },
+        { "--no-schema", o => o.NoSchema },
+        { "--no-security-labels", o => o.NoSecurityLabels },
+        { "--no-statistics", o => o.NoStatistics },
+        { "--no-subscriptions", o => o.NoSubscriptions },
+        { "--no-table-access-method", o => o.NoTableAccessMethod },
+        { "--no-tablespaces", o => o.NoTablespaces },
+        { "--restrict-key", o => o.RestrictKey },
+        { "--role", o => o.Role },
+        { "--section", o => o.Sections },
+        { "--statistics", o => o.Statistics },
+        { "--statistics-only", o => o.StatisticsOnly },
+        { "--strict-names", o => o.StrictNames },
+        { "--use-set-session-authorization", o => o.UseSetSessionAuthorization },
+    };
+
+    #endregion
 }

@@ -33,7 +33,7 @@ jobs:
         run: test -f "packages/Postgres.Tools.Net.${TAG#v}.nupkg"
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - uses: NuGet/login@v1
         id: login
         with:

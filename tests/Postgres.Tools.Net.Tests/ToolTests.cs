@@ -1,5 +1,6 @@
 using System.Text;
 using Postgres.Tools.Net.Commands;
+using Postgres.Tools.Net.Internal;
 
 namespace Postgres.Tools.Net.Tests;
 
@@ -66,22 +67,16 @@ public class ToolTests
         var server = TestServer.Get(address);
         await using var source = await server.CreateDatabaseAsync();
         await source.ExecuteAsync("CREATE TABLE a (id integer); INSERT INTO a VALUES (1)");
-        var path = Path.Combine(Path.GetTempPath(), $"br_{Guid.NewGuid():N}");
-        try
+        using var file = new TempFile();
+        var path = file.Path;
+        await PgBackup.BackupAsync(
+            source.ConnString,
+            new PgBackupOptions { Format = PgBackupFormat.Custom, ToolSelection = PgToolSelection.Newest, FileName = path });
+        foreach (var selection in new[] { PgToolSelection.PreferMatchingVersion, PgToolSelection.Newest })
         {
-            await PgBackup.BackupAsync(
-                source.ConnString,
-                new PgBackupOptions { Format = PgBackupFormat.Custom, ToolSelection = PgToolSelection.Newest, FileName = path });
-            foreach (var selection in new[] { PgToolSelection.PreferMatchingVersion, PgToolSelection.Newest })
-            {
-                await using var target = await server.CreateDatabaseAsync();
-                await PgRestore.RestoreAsync(target.ConnString, new PgRestoreOptions { ToolSelection = selection }, path);
-                (await target.QueryAsync<long>("SELECT count(*) FROM a")).Should().Be(1);
-            }
-        }
-        finally
-        {
-            File.Delete(path);
+            await using var target = await server.CreateDatabaseAsync();
+            await PgRestore.RestoreAsync(target.ConnString, new PgRestoreOptions { ToolSelection = selection }, path);
+            (await target.QueryAsync<long>("SELECT count(*) FROM a")).Should().Be(1);
         }
     }
 

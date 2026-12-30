@@ -1,13 +1,11 @@
 using System.IO.Compression;
 using System.Text;
-using JetBrains.Annotations;
 
 namespace Postgres.Tools.Net;
 
 /// <summary>
 /// Detects the format of a backup
 /// </summary>
-[PublicAPI]
 public static class PgBackupFile
 {
     /// <summary>
@@ -33,14 +31,14 @@ public static class PgBackupFile
 
         // Only scripts are compressed as a whole
         var compression =
-            header.StartsWith((ReadOnlySpan<byte>)[0x1f, 0x8b]) ? PgBackupCompression.Gzip
-            : header.StartsWith((ReadOnlySpan<byte>)[0x04, 0x22, 0x4d, 0x18]) ? PgBackupCompression.Lz4
-            : header.StartsWith((ReadOnlySpan<byte>)[0x28, 0xb5, 0x2f, 0xfd]) ? PgBackupCompression.Zstd
-            : PgBackupCompression.None;
+            header.StartsWith((ReadOnlySpan<byte>)[0x1f, 0x8b]) ? PgBackupCompression.Gzip : 
+            header.StartsWith((ReadOnlySpan<byte>)[0x04, 0x22, 0x4d, 0x18]) ? PgBackupCompression.Lz4 : 
+            header.StartsWith((ReadOnlySpan<byte>)[0x28, 0xb5, 0x2f, 0xfd]) ? PgBackupCompression.Zstd : 
+            PgBackupCompression.None;
 
         // Text in all encodings that PostgreSQL supports can't contain null characters (but UTF-16 does)
         var isText = compression != PgBackupCompression.None || !header.Contains((byte)0);
-        return new PgBackupInfo { Format = isText ? PgBackupFormat.Plain : null, Compression = compression };
+        return new PgBackupInfo(isText ? PgBackupFormat.Plain : null, compression);
     }
 
     /// <summary>
@@ -58,9 +56,9 @@ public static class PgBackupFile
             path = Path.Combine(path, "toc.dat");
             // The files can be compressed after the backup
             if (!File.Exists(path) && new[] { ".gz", ".lz4", ".zst" }.Any(e => File.Exists(path + e)))
-                return new PgBackupInfo { Format = PgBackupFormat.Directory };
+                return new PgBackupInfo(PgBackupFormat.Directory);
             if (!File.Exists(path))
-                return new PgBackupInfo();
+                return new PgBackupInfo(null);
         }
 
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1, FileOptions.Asynchronous);
@@ -120,6 +118,9 @@ public static class PgBackupFile
         {
             PgBackupCompression.None => stream,
             PgBackupCompression.Gzip => new GZipStream(stream, CompressionMode.Decompress),
+#if NET11_0_OR_GREATER
+            PgBackupCompression.Zstd => new ZstandardStream(stream, CompressionMode.Decompress),
+#endif
             _ => throw new NotSupportedException($"The input is compressed with {info.Compression}. Decompress it first")
         };
     }
@@ -140,17 +141,15 @@ public static class PgBackupFile
         {
             var reader = new ArchiveHeaderReader(header);
             var (tool, server) = reader.ReadVersions();
-            return new PgBackupInfo
-            {
-                Format = format,
-                ToolVersion = PgToolFinder.ParseVersion(tool),
-                ServerVersion = PgToolFinder.ParseVersion(server)
-            };
+            return new PgBackupInfo(
+                format,
+                toolVersion: PgToolFinder.ParseVersion(tool),
+                serverVersion: PgToolFinder.ParseVersion(server));
         }
         catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException or InvalidDataException)
         {
             // Not enough of the header, or a version that we don't know
-            return new PgBackupInfo { Format = format };
+            return new PgBackupInfo(format);
         }
     }
 

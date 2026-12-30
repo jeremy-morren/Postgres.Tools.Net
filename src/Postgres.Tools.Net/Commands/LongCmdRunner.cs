@@ -6,7 +6,7 @@ namespace Postgres.Tools.Net.Commands;
 internal static class LongCmdRunner
 {
     /// <summary>
-    /// Runs a command with arguments and returns stdout as string, optionally providing standard input
+    /// Runs a command with arguments and returns <c>stdout</c> as string, optionally providing standard input
     /// </summary>
     public static async Task<string> RunAsync(
         string cmd,
@@ -56,6 +56,8 @@ internal static class LongCmdRunner
             if (!process.Start())
                 throw new InvalidOperationException($"Failed to start process {cmd}");
             started = true;
+            // Before .NET 7, reading the output can't be cancelled, and only ends when the process does
+            using var cancellation = stopToken.Register(() => ProcessHelpers.Kill(process));
 
             var writeStdInTask = stdIn != null ? WriteStdIn(process, stdIn, stopToken) : Task.CompletedTask;
             var readStdOutTask = stdOut != null ? ReadStdOut(process, stdOut, stopToken) : Task.CompletedTask;
@@ -67,6 +69,9 @@ internal static class LongCmdRunner
 
             if (process.ExitCode != 0)
             {
+                // It may have been killed before the wait was cancelled
+                stopToken.ThrowIfCancellationRequested();
+
                 // The command also fails if the input can't be read, and then that is the cause
                 if (writeStdInTask.IsFaulted)
                     await writeStdInTask.ConfigureAwait(false);

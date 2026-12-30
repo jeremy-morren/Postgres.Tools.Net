@@ -11,7 +11,7 @@ namespace Postgres.Tools.Net.Tests.Psql;
 /// but records everything that a client sends.
 /// Used to compare our parser with the real <c>psql</c>
 /// </summary>
-public sealed partial class RecordingServer : IAsyncDisposable
+public sealed class RecordingServer : IAsyncDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource _stop = new();
@@ -20,6 +20,7 @@ public sealed partial class RecordingServer : IAsyncDisposable
 
     public RecordingServer()
     {
+        _listener.Server.DisableInheritance();
         _listener.Start();
         _task = AcceptAsync();
     }
@@ -38,7 +39,7 @@ public sealed partial class RecordingServer : IAsyncDisposable
         try
         {
             while (true)
-                clients.Add(HandleClientAsync(await _listener.AcceptTcpClientAsync(_stop.Token)));
+                clients.Add(HandleClientAsync(await _listener.AcceptTcpClientAsync().WaitAsync(_stop.Token)));
         }
         catch (Exception) when (_stop.IsCancellationRequested)
         {
@@ -50,8 +51,9 @@ public sealed partial class RecordingServer : IAsyncDisposable
     private async Task HandleClientAsync(TcpClient client)
     {
         using var _ = client;
+        client.Client.DisableInheritance();
         client.NoDelay = true;
-        await using var stream = client.GetStream();
+        using var stream = client.GetStream();
         try
         {
             await HandleAsync(stream);
@@ -94,7 +96,7 @@ public sealed partial class RecordingServer : IAsyncDisposable
                         await stream.FlushAsync();
                         _received.Add(await ReadCopyDataAsync(stream));
                     }
-                    if (StandardStringsRegex().Match(query) is { Success: true } setting)
+                    if (StandardStringsRegex.Match(query) is { Success: true } setting)
                         await WriteStandardStringsAsync(stream, setting.Groups["value"] is { Success: true } value ? value.Value.ToLowerInvariant() : "on");
                     await WriteAsync(stream, 'C', "OK\0"u8.ToArray());
                     await WriteAsync(stream, 'Z', "I"u8.ToArray());
@@ -110,7 +112,7 @@ public sealed partial class RecordingServer : IAsyncDisposable
     /// <summary>
     /// Whether a query is a valid <c>COPY FROM STDIN</c>. Names can contain anything
     /// </summary>
-    public static bool IsCopyFromStdin(string query) => CopyRegex().IsMatch(QuotedIdentifierRegex().Replace(query, "x"));
+    public static bool IsCopyFromStdin(string query) => CopyRegex.IsMatch(QuotedIdentifierRegex.Replace(query, "x"));
 
     private static Task WriteStandardStringsAsync(Stream stream, string value) =>
         WriteAsync(stream, 'S', Encoding.UTF8.GetBytes($"standard_conforming_strings\0{value}\0"));
@@ -153,13 +155,10 @@ public sealed partial class RecordingServer : IAsyncDisposable
         await _task;
     }
 
-    [GeneratedRegex("\"[^\"]*\"")]
-    private static partial Regex QuotedIdentifierRegex();
+    private static readonly Regex QuotedIdentifierRegex = new("\"[^\"]*\"");
 
-    [GeneratedRegex(@"^\s*copy\s(?!.*;\s*copy).*\sfrom\s+std(in|out)\b", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
-    private static partial Regex CopyRegex();
+    private static readonly Regex CopyRegex = new(@"^\s*copy\s(?!.*;\s*copy).*\sfrom\s+std(in|out)\b", RegexOptions.IgnoreCase | RegexOptions.Singleline);
 
-    [GeneratedRegex(@"^\s*(SET\s+standard_conforming_strings\s*(=|\bTO\b)\s*(?<value>on|off)|RESET\s+standard_conforming_strings)\s*;?\s*\z",
-        RegexOptions.IgnoreCase | RegexOptions.Multiline)]
-    public static partial Regex StandardStringsRegex();
+    public static readonly Regex StandardStringsRegex = new(@"^\s*(SET\s+standard_conforming_strings\s*(=|\bTO\b)\s*(?<value>on|off)|RESET\s+standard_conforming_strings)\s*;?\s*\z",
+        RegexOptions.IgnoreCase | RegexOptions.Multiline);
 }

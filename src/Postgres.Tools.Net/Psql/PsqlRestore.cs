@@ -1,6 +1,5 @@
 using System.Data;
 using System.Text;
-using JetBrains.Annotations;
 
 namespace Postgres.Tools.Net.Psql;
 
@@ -15,14 +14,13 @@ namespace Postgres.Tools.Net.Psql;
 /// To restore the other formats of <c>pg_dump</c>, use <see cref="PgRestore"/>. Use <see cref="PgBackupFile"/> to detect the format.
 /// </para>
 /// </remarks>
-[PublicAPI]
 public static class PsqlRestore
 {
     /// <summary>
     /// Executes a script from a file
     /// </summary>
     /// <param name="connectionString">Connection string, which includes the database to restore to</param>
-    /// <param name="fileName">Script, which can be compressed with gzip</param>
+    /// <param name="fileName">Script, which can be compressed with <c>gzip</c>, or on .NET 11 and later, <c>zstd</c></param>
     /// <param name="options">Options</param>
     /// <param name="cancellationToken"></param>
     /// <exception cref="PsqlScriptException">The script failed</exception>
@@ -43,7 +41,7 @@ public static class PsqlRestore
     /// Executes a script from a stream
     /// </summary>
     /// <param name="connectionString">Connection string, which includes the database to restore to</param>
-    /// <param name="script">Script, which can be compressed with gzip</param>
+    /// <param name="script">Script, which can be compressed with <c>gzip</c>, or on .NET 11 and later, <c>zstd</c></param>
     /// <param name="options">Options</param>
     /// <param name="cancellationToken"></param>
     /// <exception cref="PsqlScriptException">The script failed</exception>
@@ -64,7 +62,7 @@ public static class PsqlRestore
     /// Executes a script from a file
     /// </summary>
     /// <param name="connection">Connection to the database to restore to. If it isn't open, then it is closed afterwards</param>
-    /// <param name="fileName">Script, which can be compressed with gzip</param>
+    /// <param name="fileName">Script, which can be compressed with <c>gzip</c>, or on .NET 11 and later, <c>zstd</c></param>
     /// <param name="options">Options</param>
     /// <param name="cancellationToken"></param>
     /// <exception cref="PsqlScriptException">The script failed</exception>
@@ -85,7 +83,7 @@ public static class PsqlRestore
     /// Executes a script from a stream
     /// </summary>
     /// <param name="connection">Connection to the database to restore to. If it isn't open, then it is closed afterwards</param>
-    /// <param name="script">Script, which can be compressed with gzip</param>
+    /// <param name="script">Script, which can be compressed with <c>gzip</c>, or on .NET 11 and later, <c>zstd</c></param>
     /// <param name="options">Options</param>
     /// <param name="cancellationToken"></param>
     /// <exception cref="PsqlScriptException">The script failed</exception>

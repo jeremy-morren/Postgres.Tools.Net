@@ -14,17 +14,17 @@ internal sealed class PsqlTokenizer(string s, string whitespace)
     private int _position;
 
     /// <summary>
-    /// Splits a string into tokens, returning one token per call, then null when no more tokens exist in the given string
+    /// Splits a string into tokens, returning one token per call, then <c>null</c> when no more tokens exist in the given string
     /// </summary>
     /// <remarks>
     /// Characters in <paramref name="delim"/>, if any, will be returned as single-character tokens unless part of a quoted token.
     /// Double occurrences of the quoting character are always taken to represent a single quote character in the data.
-    /// If escape isn't 0, then escape followed by anything (except \0) is a data character too.
+    /// If escape isn't 0, then escape followed by anything (except <c>\0</c>) is a data character too.
     /// </remarks>
     /// <param name="delim">set of non-whitespace separator characters</param>
     /// <param name="quote">set of characters that can quote a token</param>
     /// <param name="escape">character that can quote quotes (0 if none)</param>
-    /// <param name="eStrings">if true, treat E'...' syntax as a valid token</param>
+    /// <param name="eStrings">if <c>true</c>, treat <c>E'...'</c> syntax as a valid token</param>
     public string? Next(string delim, string quote, char escape = '\0', bool eStrings = false)
     {
         /* skip leading whitespace */
@@ -87,7 +87,7 @@ internal sealed class PsqlTokenizer(string s, string whitespace)
     }
 
     /// <summary>
-    /// Gets the rest of the string, or null if there isn't any
+    /// Gets the rest of the string, or <c>null</c> if there isn't any
     /// </summary>
     public string? Rest()
     {

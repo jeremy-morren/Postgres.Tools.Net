@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
@@ -12,32 +11,18 @@ namespace Postgres.Tools.Net.Commands;
 /// The PostgreSQL tools instead require a file. Their <c>sslrootcert=system</c> option isn't an alternative:
 /// it doesn't use the certificate store on Windows, and doesn't support <c>verify-ca</c>.
 /// </remarks>
-internal sealed class TrustedRootCertificatesFile : IDisposable
+internal static class TrustedRootCertificatesFile
 {
-    public string Path { get; }
-
-    private TrustedRootCertificatesFile(string path) => Path = path;
-
     /// <summary>
     /// Creates the file, if the connection string requires it
     /// </summary>
-    public static TrustedRootCertificatesFile? Create(string connectionString)
+    public static TempFile? Create(string connectionString)
     {
         var builder = new NpgsqlConnectionStringBuilder(connectionString);
         if (builder.SslMode is not (SslMode.VerifyCA or SslMode.VerifyFull) || !string.IsNullOrEmpty(builder.RootCertificate))
             return null;
 
-        var file = new TrustedRootCertificatesFile(System.IO.Path.GetTempFileName());
-        try
-        {
-            File.WriteAllText(file.Path, GetCertificates());
-            return file;
-        }
-        catch
-        {
-            file.Dispose();
-            throw;
-        }
+        return TempFile.Create(GetCertificates());
     }
 
     private static string GetCertificates()
@@ -47,14 +32,9 @@ internal sealed class TrustedRootCertificatesFile : IDisposable
         foreach (var location in new[] { StoreLocation.LocalMachine, StoreLocation.CurrentUser })
         {
             using var store = new X509Store(StoreName.Root, location);
-            try
-            {
-                store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
-            }
-            catch (CryptographicException)
-            {
-                continue; // The store doesn't exist
-            }
+            // Works on all platforms, even if the store doesn't exist. With OpenExistingOnly, that would throw on Linux:
+            // https://learn.microsoft.com/dotnet/standard/security/cross-platform-cryptography#the-root-store
+            store.Open(OpenFlags.ReadOnly);
 
             foreach (var certificate in store.Certificates)
             {
@@ -69,6 +49,4 @@ internal sealed class TrustedRootCertificatesFile : IDisposable
         }
         return pem.ToString();
     }
-
-    public void Dispose() => File.Delete(Path);
 }

@@ -3,19 +3,21 @@
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     </PropertyGroup>
 
-    <!-- The library is compiled with the oldest version that it supports. The tests use a different version on each framework,
+    <!-- The library is compiled with the oldest version that it supports on each framework. The tests use a different version on each framework,
          or NpgsqlVersion if it is set -->
     <PropertyGroup>
         <NpgsqlPackageVersion>8.0.9</NpgsqlPackageVersion>
+        <!-- It changed the return type of methods, so these builds can call them directly -->
+        <NpgsqlPackageVersion Condition="'$(TargetFramework)' == 'net10.0' or '$(TargetFramework)' == 'net11.0'">10.0.0</NpgsqlPackageVersion>
     </PropertyGroup>
     <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
         <NpgsqlPackageVersion Condition="'$(TargetFramework)' == 'net9.0'">9.0.5</NpgsqlPackageVersion>
         <NpgsqlPackageVersion Condition="'$(TargetFramework)' == 'net10.0'">10.0.4</NpgsqlPackageVersion>
+        <NpgsqlPackageVersion Condition="'$(TargetFramework)' == 'net11.0'">11.0.0</NpgsqlPackageVersion>
         <NpgsqlPackageVersion Condition="'$(NpgsqlVersion)' != ''">$(NpgsqlVersion)</NpgsqlPackageVersion>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
         <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="8.0.0" />
         <PackageVersion Include="Npgsql" Version="$(NpgsqlPackageVersion)" />
         <PackageVersion Include="Polyfill" Version="12.2.0" />
@@ -27,9 +29,16 @@
         <!-- Version 8 and later require a paid license for commercial use -->
         <PackageVersion Include="FluentAssertions" Version="[7.2.2]" />
         <PackageVersion Include="FSharp.Core" Version="10.0.100" />
-        <PackageVersion Include="Microsoft.Bcl.HashCode" Version="1.1.1" />
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
         <PackageVersion Include="xunit" Version="2.9.3" />
         <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    </ItemGroup>
+    <!-- The last versions that support them -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'netcoreapp2.2' or '$(TargetFramework)' == 'netcoreapp3.1' or '$(TargetFramework)' == 'net5.0' or '$(TargetFramework)' == 'net6.0' or '$(TargetFramework)' == 'net7.0'">
+        <PackageVersion Update="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+        <PackageVersion Update="Microsoft.NET.Test.Sdk" Version="17.3.3" Condition="'$(TargetFramework)' == 'netcoreapp2.2'" />
+        <PackageVersion Update="xunit.runner.visualstudio" Version="2.8.2" />
+        <PackageVersion Update="xunit.runner.visualstudio" Version="2.4.5" Condition="'$(TargetFramework)' == 'netcoreapp3.1' or '$(TargetFramework)' == 'net5.0'" />
+        <PackageVersion Update="xunit.runner.visualstudio" Version="2.4.3" Condition="'$(TargetFramework)' == 'netcoreapp2.2'" />
     </ItemGroup>
 </Project>

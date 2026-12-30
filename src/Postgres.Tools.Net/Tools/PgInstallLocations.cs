@@ -110,7 +110,8 @@ internal static class PgInstallLocations
         {
             var star = pattern.IndexOf('*');
             var suffix = pattern[(star + 1)..];
-            return name.Length >= pattern.Length - 1 && name.StartsWith(pattern[..star], StringComparison.Ordinal)
+            return name.Length >= pattern.Length - 1 
+                   && name.StartsWith(pattern[..star], StringComparison.Ordinal)
                    && name.EndsWith(suffix, StringComparison.Ordinal);
         }
     }

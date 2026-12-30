@@ -1,13 +1,11 @@
 using System.Globalization;
 using System.Text;
-using JetBrains.Annotations;
 
 namespace Postgres.Tools.Net.Psql;
 
 /// <summary>
 /// The state of a script that is being executed (<c>PsqlSettings</c> in PostgreSQL)
 /// </summary>
-[PublicAPI]
 public sealed class PsqlSession
 {
     internal PsqlSession(NpgsqlConnection connection, PsqlRestoreOptions options)
@@ -122,7 +120,7 @@ public sealed class PsqlSession
     /// In "restricted" mode (which <c>\restrict</c> enters), the only allowable backslash command is <c>\unrestrict</c>
     /// </summary>
     /// <remarks>
-    /// pg_dump uses this so that names in a malicious database can't inject backslash commands
+    /// <c>pg_dump</c> uses this so that names in a malicious database can't inject backslash commands
     /// </remarks>
     internal string? RestrictKey { get; set; }
 
@@ -134,7 +132,7 @@ public sealed class PsqlSession
     internal string? GetServerParameter(string name) => Connection.PostgresParameters.GetValueOrDefault(name);
 
     /// <summary>
-    /// Sets the variables that psql sets when it connects to a database (<c>SyncVariables</c>)
+    /// Sets the variables that <c>psql</c> sets when it connects to a database (<c>SyncVariables</c>)
     /// </summary>
     internal void UpdateConnectionVariables()
     {

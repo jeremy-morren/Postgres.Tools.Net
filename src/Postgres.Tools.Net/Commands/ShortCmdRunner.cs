@@ -13,6 +13,7 @@ internal static class ShortCmdRunner
     /// <summary>
     /// Runs a command to completion and returns the output.
     /// </summary>
+    /// <exception cref="OperationCanceledException">The command took longer than the timeout, and was stopped</exception>
     public static string Run(string cmd, string[] args, IDictionary<string, string?> envVariables, TimeSpan timeout)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(timeout.Ticks, nameof(timeout));
@@ -38,9 +39,9 @@ internal static class ShortCmdRunner
 
         if (!process.WaitForExit((int)timeout.TotalMilliseconds))
         {
-            //Timed out
+            // Timed out
             ProcessHelpers.Kill(process);
-            throw new InvalidOperationException($"Process timed out. {cmd}");
+            throw new OperationCanceledException($"Process timed out. {cmd}");
         }
 
         if (process.ExitCode != 0)

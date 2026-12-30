@@ -2,7 +2,6 @@
 // ReSharper disable CommentTypo
 
 using System.Text.RegularExpressions;
-using JetBrains.Annotations;
 using Postgres.Tools.Net.Tools;
 
 namespace Postgres.Tools.Net;
@@ -21,7 +20,6 @@ namespace Postgres.Tools.Net;
 /// See <see cref="PgToolSelection"/> for which version is used.
 /// </para>
 /// </remarks>
-[PublicAPI]
 public static class PgToolFinder
 {
     /// <summary>
@@ -54,7 +52,7 @@ public static class PgToolFinder
         string toolName,
         Version version,
         string? installLocation = null,
-        PgToolSelection selection = PgToolSelection.MatchVersion) =>
+        PgToolSelection selection = PgToolSelection.ExactVersion) =>
         FindPgTool(PgToolPlatform.Instance, toolName, version, installLocation, selection);
 
     /// <summary>
@@ -104,7 +102,7 @@ public static class PgToolFinder
         string toolName,
         Version version,
         string? installLocation = null,
-        PgToolSelection selection = PgToolSelection.MatchVersion)
+        PgToolSelection selection = PgToolSelection.ExactVersion)
     {
         ArgumentNullException.ThrowIfNull(version);
 
@@ -130,7 +128,7 @@ public static class PgToolFinder
             .ToList();
         var result = selection switch
         {
-            PgToolSelection.MatchVersion => supported.FirstOrDefault(t => t.Version.Major == version.Major),
+            PgToolSelection.ExactVersion => supported.FirstOrDefault(t => t.Version.Major == version.Major),
             PgToolSelection.PreferMatchingVersion => supported.FirstOrDefault(),
             PgToolSelection.Newest => supported.OrderByDescending(t => t.Version).FirstOrDefault(),
             _ => throw new ArgumentOutOfRangeException(nameof(selection), selection, null)
@@ -138,7 +136,7 @@ public static class PgToolFinder
         if (result.File != null)
             return result.File;
 
-        var required = selection == PgToolSelection.MatchVersion ? $"{version.Major}" : $"{version.Major} or later";
+        var required = selection == PgToolSelection.ExactVersion ? $"{version.Major}" : $"{version.Major} or later";
         throw new PgToolNotFoundException(
             $"Could not find the PostgreSQL tool '{toolName}' for version {version}, which requires version {required}. " +
             $"Found versions: {string.Join(", ", tools.Select(f => $"{f.Version} ({f.File})").DefaultIfEmpty("none"))}" +

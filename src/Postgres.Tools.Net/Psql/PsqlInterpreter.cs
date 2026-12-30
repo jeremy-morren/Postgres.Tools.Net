@@ -25,7 +25,7 @@ internal sealed class PsqlInterpreter
     private readonly string _source;
     private readonly PsqlScriptReader _reader;
 
-    /// <summary>\if status stack</summary>
+    /// <summary><c>\if</c> status stack</summary>
     private readonly ConditionalStack _condStack = new();
 
     /// <summary>lexer working state</summary>
@@ -34,10 +34,10 @@ internal sealed class PsqlInterpreter
     /// <summary>buffer for query being accumulated</summary>
     private ByteBuffer _queryBuf = new();
 
-    /// <summary>if there isn't anything in the new buffer yet, use this one for \g, etc.</summary>
+    /// <summary>if there isn't anything in the new buffer yet, use this one for <c>\g</c>, etc.</summary>
     private ByteBuffer _previousBuf = new();
 
-    /// <summary>prefix for \gset, or null if not used</summary>
+    /// <summary>prefix for <c>\gset</c>, or <c>null</c> if not used</summary>
     private string? _gsetPrefix;
 
     /// <summary>one-shot request to execute query results</summary>
@@ -190,7 +190,7 @@ internal sealed class PsqlInterpreter
     }
 
     /// <summary>
-    /// Whether an exception is an error that psql would continue after, if <c>ON_ERROR_STOP</c> isn't set
+    /// Whether an exception is an error that <c>psql</c> would continue after, if <c>ON_ERROR_STOP</c> isn't set
     /// </summary>
     private bool IsScriptError(Exception exception) =>
         exception is PsqlCommandException
@@ -653,8 +653,8 @@ internal sealed class PsqlInterpreter
     /// Gets how much text to discard for a command in an inactive branch. After it, there can be another command on the same line
     /// </summary>
     /// <remarks>
-    /// If this isn't the same as in psql, then an <c>\if</c> or <c>\endif</c> could be missed, and text that isn't active executed.
-    /// psql returns an error for commands that it doesn't have, and discards the line. The handler could support them, so there is no error here
+    /// If this isn't the same as in <c>psql</c>, then an <c>\if</c> or <c>\endif</c> could be missed, and text that isn't active executed.
+    /// <c>psql</c> returns an error for commands that it doesn't have, and discards the line. The handler could support them, so there is no error here
     /// </remarks>
     private static PsqlArgumentType GetInactiveArgumentType(string cmd)
     {
@@ -680,7 +680,7 @@ internal sealed class PsqlInterpreter
     }
 
     /// <summary>
-    /// \unrestrict -- exit "restricted" mode if provided key matches (<c>exec_command_unrestrict</c>)
+    /// <c>\unrestrict</c> -- exit "restricted" mode if provided key matches (<c>exec_command_unrestrict</c>)
     /// </summary>
     private void ExecuteUnrestrict(PsqlBackslashCommand command)
     {
@@ -694,7 +694,7 @@ internal sealed class PsqlInterpreter
     }
 
     /// <summary>
-    /// \if expr -- beginning of an \if..\endif block (<c>exec_command_if</c>)
+    /// <c>\if expr</c> -- beginning of an <c>\if..\endif</c> block (<c>exec_command_if</c>)
     /// </summary>
     private void ExecuteIf(PsqlBackslashCommand command)
     {
@@ -733,7 +733,7 @@ internal sealed class PsqlInterpreter
     }
 
     /// <summary>
-    /// \elif expr -- alternative branch in an \if..\endif block (<c>exec_command_elif</c>)
+    /// <c>\elif expr</c> -- alternative branch in an <c>\if..\endif</c> block (<c>exec_command_elif</c>)
     /// </summary>
     private void ExecuteElif(PsqlBackslashCommand command)
     {
@@ -791,7 +791,7 @@ internal sealed class PsqlInterpreter
     }
 
     /// <summary>
-    /// \else -- final alternative in an \if..\endif block (<c>exec_command_else</c>)
+    /// <c>\else</c> -- final alternative in an <c>\if..\endif</c> block (<c>exec_command_else</c>)
     /// </summary>
     private void ExecuteElse()
     {
@@ -843,7 +843,7 @@ internal sealed class PsqlInterpreter
     }
 
     /// <summary>
-    /// \endif -- ends an \if...\endif block (<c>exec_command_endif</c>)
+    /// <c>\endif</c> -- ends an <c>\if...\endif</c> block (<c>exec_command_endif</c>)
     /// </summary>
     private void ExecuteEndif()
     {
@@ -872,7 +872,7 @@ internal sealed class PsqlInterpreter
     }
 
     /// <summary>
-    /// Read a boolean expression, and change to inactive state if it's false (<c>is_true_boolean_expression</c>)
+    /// Read a boolean expression, and change to inactive state if it's <c>false</c> (<c>is_true_boolean_expression</c>)
     /// </summary>
     /// <remarks>
     /// Note: conditional state must be active before calling, so that variables are substituted
